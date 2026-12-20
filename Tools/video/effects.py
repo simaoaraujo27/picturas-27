@@ -7,6 +7,7 @@ the same ones the frontend already sends to the image tools.
 """
 from PIL import Image, ImageEnhance, ImageOps
 
+from utils.lut_effect import apply_lut
 from utils.text_effect import apply_text_overlay
 
 
@@ -48,6 +49,10 @@ def text_overlay(img: Image.Image, **params) -> Image.Image:
     return apply_text_overlay(img, params)
 
 
+def lut(img: Image.Image, **params) -> Image.Image:
+    return apply_lut(img, params)
+
+
 # Effects applied frame by frame
 FRAME_EFFECTS = {
     "brightness": brightness,
@@ -59,6 +64,7 @@ FRAME_EFFECTS = {
     "cut": cut,
     "border": border,
     "text_overlay": text_overlay,
+    "lut": lut,
 }
 
 # Effects that act on time (only meaningful for video)

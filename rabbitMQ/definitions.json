@@ -55,6 +55,13 @@
             "arguments": {}
         },
         {
+            "name": "lut_queue",
+            "vhost": "/",
+            "durable": true,
+            "auto_delete": false,
+            "arguments": {}
+        },
+        {
             "name": "brightness_queue",
             "vhost": "/",
             "durable": true,
@@ -215,6 +222,14 @@
             "destination": "text_overlay_queue",
             "destination_type": "queue",
             "routing_key": "text_overlay_queue",
+            "arguments": {}
+        },
+        {
+            "source": "picturas",
+            "vhost": "/",
+            "destination": "lut_queue",
+            "destination_type": "queue",
+            "routing_key": "lut_queue",
             "arguments": {}
         },
         {

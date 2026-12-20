@@ -52,6 +52,13 @@ export interface SaturationToolParams {
   saturationFactor: number; // 0.0 - 2.0 (1.0 normal image)
 }
 
+export type LutPreset = "warm" | "cool" | "mono";
+
+export interface LutToolParams {
+  preset: LutPreset;
+  intensity: number; // 0.0 - 1.0
+}
+
 export type TextOverlayPosition =
   | "top-left"
   | "top-center"
@@ -113,6 +120,7 @@ export type ToolParams =
   | RotateToolParams
   | SaturationToolParams
   | TextOverlayToolParams
+  | LutToolParams
   | TrimToolParams
   | SpeedToolParams
   | ExpandAiParams
@@ -126,6 +134,7 @@ export type ToolNames =
   | "cut"
   | "scale"
   | "saturation"
+  | "lut"
   | "binarization"
   | "rotate"
   | "resize"

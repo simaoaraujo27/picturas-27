@@ -5,6 +5,7 @@ import CropTool from "./crop-tool";
 import ResizeTool from "./resize-tool";
 import RotateTool from "./rotate-tool";
 import SaturationTool from "./saturation-tool";
+import LutTool from "./lut-tool";
 import BorderTool from "./border-tool";
 import BinarizationTool from "./binarization-tool";
 import WatermarkTool from "./watermark-tool";
@@ -74,6 +75,7 @@ export function Toolbar() {
         <BrightnessTool disabled={disabled} />
         <ContrastTool disabled={disabled} />
         <SaturationTool disabled={disabled} />
+        <LutTool disabled={disabled} />
         <BinarizationTool disabled={disabled} />
         <RotateTool disabled={disabled} />
         <CropTool disabled={disabled} />

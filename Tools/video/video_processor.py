@@ -22,6 +22,7 @@ from fractions import Fraction
 from PIL import Image
 
 from effects import SUPPORTED, UnsupportedEffect, apply_frame_effects
+from utils.lut_effect import InvalidLut, validate_lut_params
 from utils.text_effect import InvalidTextOverlay, validate_text_overlay_params
 
 # Preview: only the first seconds
@@ -161,6 +162,8 @@ def validate_tools(tools: list) -> None:
     for tool in tools:
         if tool.get("procedure") == "text_overlay":
             validate_text_overlay_params(tool.get("params") or {})
+        if tool.get("procedure") == "lut":
+            validate_lut_params(tool.get("params") or {})
         if tool.get("procedure") not in SUPPORTED | {"subtitles", "extract_frames"}:
             raise UnsupportedEffect(
                 f"Effect '{tool.get('procedure')}' is not available for video"

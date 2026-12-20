@@ -19,6 +19,7 @@ PictuRAS is a web-based image and video editing platform that combines tradition
 - [Configuration](#-configuration)
 - [Project Structure](#-project-structure)
 - [Text Overlay](#-text-overlay)
+- [Color LUTs](#-color-luts)
 - [Video Tools](#-video-tools)
 - [Development Workflow](#-development-workflow)
 - [Troubleshooting](#-troubleshooting)
@@ -34,7 +35,7 @@ PictuRAS is a web-based image and video editing platform that combines tradition
 
 - **Basic Editing**: brightness, contrast, saturation adjustments
 - **Geometric Operations**: resize, rotate, crop
-- **Filters and Effects**: binarization, borders, text overlay, watermark
+- **Filters and Effects**: binarization, borders, colour LUTs, text overlay, watermark
 - **Bulk Processing**: apply a pipeline of tools to multiple images
 
 ### Video Editing
@@ -46,7 +47,7 @@ PictuRAS is a web-based image and video editing platform that combines tradition
   video in the spoken language — see [Video Tools](#-video-tools)
 - **Extract frames**: turn every video into up to 100 PNG/JPEG stills, by count or interval,
   as the last pipeline step
-- **Shared effects**: brightness, contrast, saturation, binarization, border, text overlay,
+- **Shared effects**: brightness, contrast, saturation, colour LUTs, binarization, border, text overlay,
   resize, rotate and crop also apply to every frame of a video
 - **Fast preview**: previews render only the first 3 s (`VIDEO_PREVIEW_SECONDS`)
 - **Export**: always MP4 (H.264 + AAC), keeping the original audio
@@ -144,7 +145,7 @@ Each tool is an independent Python microservice that consumes a RabbitMQ queue, 
 image from the shared `image_data` volume, and publishes the result back to the `picturas`
 exchange:
 
-`binarization` · `border` · `brightness` · `contrast` · `cut` · `resize` · `rotate` ·
+`binarization` · `border` · `brightness` · `contrast` · `cut` · `lut` · `resize` · `rotate` ·
 `saturation` · `text_overlay` · `watermark` · `bg_remove_ai` · `cut_ai` · `expand_ai` · `obj_ai` ·
 `people_ai` · `text_ai` · `upgrade_ai`
 
@@ -422,7 +423,7 @@ picturas-27/
 │   ├── utils/                #   shared helpers (RabbitMQ, image I/O, messages)
 │   ├── models/               #   pre-downloaded ML weights (e.g. yolov5su.pt)
 │   ├── bg_remove_ai/  cut_ai/  expand_ai/  obj_ai/  people_ai/  text_ai/  upgrade_ai/
-│   ├── binarization/  border/  brightness/  contrast/  cut/  resize/  rotate/  saturation/
+│   ├── binarization/  border/  brightness/  contrast/  cut/  lut/  resize/  rotate/  saturation/
 │   ├── text_overlay/         #   text overlay image tool (shares PIL math with video_tool)
 │   └── video/                #   video_tool: ffmpeg worker for whole video pipelines
 ├── samples/video/            # Sample videos for manual tests (valid, MOV, too long, corrupted)
@@ -456,6 +457,26 @@ on a video counts as one operation.
 - The preview cache key includes all text overlay parameters, so edits invalidate previews.
 
 Adapted from the Phase 1 submission of group **PL3-G7** (UC-VID-004, see [AUTHORS.md](AUTHORS.md)).
+
+---
+
+## 🎨 Color LUTs
+
+Choose **Color LUT** in the toolbar, pick a bundled preset (Warm, Cool or Monochrome) and an
+intensity (0–100%), then **Preview** or **Save**. Like text overlay, it applies to every image
+and video in the project and each effect on a video counts as one operation.
+
+- Presets are `.cube` files bundled in `Tools/utils/luts/`. The shared parser
+  (`Tools/utils/lut_effect.py`) validates the format (`LUT_3D_SIZE` only), size (2–65) and file
+  size limit (2 MiB), requires exactly `size³` in-gamut RGB rows and interpolates trilinearly
+  with numpy. Intensity blends the graded colour with the original pixel.
+- Images use the `lut_tool` microservice (`Tools/lut/`) and videos reuse the same helper as a
+  frame effect in `Tools/video/effects.py`, so images and video frames match and respect
+  pipeline order, trim, speed and preview.
+- Invalid presets or intensities are rejected by `projects` before saving/previewing/processing
+  and by both workers; preview cache keys include the preset and intensity.
+
+Adapted from the Phase 1 submission for UC-VID-002/UC-VID-005 (see [AUTHORS.md](AUTHORS.md)).
 
 ---
 

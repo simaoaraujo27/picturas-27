@@ -298,6 +298,19 @@ services:
     volumes:
       - image_data:/app/images
 
+  lut_tool:
+    build:
+      context: ./Tools
+      dockerfile: lut/Dockerfile
+    restart: on-failure
+    networks:
+      - elk
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    volumes:
+      - image_data:/app/images
+
   brightness_tool:
     build:
       context: ./Tools

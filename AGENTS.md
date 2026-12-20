@@ -31,12 +31,13 @@ Behind the gateway:
 - `imageStorageService/`: S3 façade with the stages `src`, `out`, `preview`, `preview_cache`.
 - `Tools/<tool>/`: one Python microservice per effect, consuming `<tool>_queue` on the
   `picturas` direct exchange (RabbitMQ) and reading/writing the shared `image_data` volume.
-  - Image tools (PIL): `binarization`, `border`, `brightness`, `contrast`, `cut`, `resize`,
+  - Image tools (PIL): `binarization`, `border`, `brightness`, `contrast`, `cut`, `lut`, `resize`,
     `rotate`, `saturation`, `text_overlay`; `watermark` runs from a pre-built public image.
   - AI tools: `bg_remove_ai`, `cut_ai`, `expand_ai` (uses `generative-mock/`), `obj_ai`,
     `people_ai`, `text_ai`, `upgrade_ai`.
   - `Tools/utils/`: shared RabbitMQ, image I/O and message helpers, plus `text_effect.py`
-    (bundled font and text overlay PIL math used by both `text_overlay` and `video_tool`).
+    (bundled font and text overlay PIL math used by both `text_overlay` and `video_tool`) and
+    `lut_effect.py` (bundled `.cube` presets and colour LUT math used by `lut` and `video_tool`).
   - `Tools/video/` (`video_tool`): the single video worker, see below.
 - `rabbitMQ/definitions.json`: queues, exchange and bindings.
 - `docker-compose.yaml`: the single source of truth for services and configuration.
@@ -66,6 +67,10 @@ Behind the gateway:
   `color` `#RRGGBB`, `opacity` 0–1; bundled DejaVu Sans in `Tools/utils/fonts/`).
   `validateTextOverlayParams` in `projects/utils/video.js` and `Tools/utils/text_effect.py`
   validate the same bounds; preview cache keys already include the params.
+- `lut` applies to images and videos (`preset` `warm`/`cool`/`mono`, `intensity` 0–1; `.cube`
+  presets in `Tools/utils/luts/`, parsed and trilinearly interpolated with numpy in
+  `Tools/utils/lut_effect.py`). `validateLutParams` in `projects/utils/video.js` mirrors the
+  Python validation; preview cache keys include the params.
 - `subtitles` is video-only and project-wide (no `imgId`): Faster-Whisper CPU/int8
   detects the spoken language and burns captions into the MP4. No audio/speech is a no-op.
   It runs as an ordered stage inside the existing video worker; contiguous ordinary

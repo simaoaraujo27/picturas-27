@@ -5,6 +5,7 @@ const queues = {
     'scale': 'scale_queue',
     'border': 'border_queue',
     'text_overlay': 'text_overlay_queue',
+    'lut': 'lut_queue',
     'saturation': 'saturation_queue',
     'brightness': 'brightness_queue',
     'contrast': 'contrast_queue',

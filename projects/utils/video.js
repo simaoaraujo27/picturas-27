@@ -15,7 +15,7 @@ const ALLOWED_VIDEO_CODECS = ["h264", "hevc", "vp8", "vp9", "av1", "mpeg4"];
 // Effects the video worker can apply
 const VIDEO_TOOLS = [
   "brightness", "contrast", "saturation", "rotate", "resize",
-  "binarization", "cut", "border", "text_overlay", "trim", "speed", "subtitles", "extract_frames",
+  "binarization", "cut", "border", "text_overlay", "lut", "trim", "speed", "subtitles", "extract_frames",
 ];
 // Effects that only exist for video (images ignore them)
 const VIDEO_ONLY_TOOLS = ["trim", "speed", "subtitles", "extract_frames"];
@@ -233,10 +233,32 @@ function validateTextOverlayParams(params) {
   return null;
 }
 
+// Colour LUT parameters shared by the image tool and the video worker.
+const LUT_PRESETS = ["warm", "cool", "mono"];
+
+function validateLutParams(params) {
+  if (!params || typeof params !== "object" || Array.isArray(params)) {
+    return "LUT params are required";
+  }
+  const { preset, intensity } = params;
+  if (typeof preset !== "string" || !LUT_PRESETS.includes(preset)) {
+    return `LUT preset must be one of: ${LUT_PRESETS.join(", ")}`;
+  }
+  if (typeof intensity !== "number" || !Number.isFinite(intensity) ||
+      intensity < 0 || intensity > 1) {
+    return "LUT intensity must be between 0 and 1";
+  }
+  return null;
+}
+
 function validatePipelineTools(tools) {
   for (const tool of tools || []) {
     if (tool && tool.procedure === "text_overlay") {
       const error = validateTextOverlayParams(tool.params);
+      if (error) return error;
+    }
+    if (tool && tool.procedure === "lut") {
+      const error = validateLutParams(tool.params);
       if (error) return error;
     }
   }
@@ -273,6 +295,7 @@ module.exports = {
   videoOps,
   validateFrameExtraction,
   validateTextOverlayParams,
+  validateLutParams,
   validatePipelineTools,
   insertPipelineTool,
 };

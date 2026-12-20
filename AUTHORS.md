@@ -68,6 +68,10 @@ output:
 `Tools/utils/text_effect.py` renderer and `text_overlay` tool. Contributor names to be confirmed
 from the Phase 1 report.
 
+**PL1-G7 / PL3-G7** — colour LUT grading for images and videos (UC-VID-002/UC-VID-005),
+adapted into the shared `Tools/utils/lut_effect.py` renderer, bundled `.cube` presets and `lut`
+tool. Contributor names to be confirmed from the Phase 1 report.
+
 ## Continuation — Group PL?-?, 2026/2027
 
 That is you. Add your names here as you start working on the project:
