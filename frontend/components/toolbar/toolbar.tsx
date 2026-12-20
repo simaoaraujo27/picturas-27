@@ -36,6 +36,7 @@ import TrimTool from "./trim-tool";
 import SpeedTool from "./speed-tool";
 import SubtitlesTool from "./subtitles-tool";
 import ExtractFramesTool from "./extract-frames-tool";
+import ApplyRangeTool from "./apply-range-tool";
 import TextOverlayTool from "./text-overlay-tool";
 import { isVideo } from "@/lib/projects";
 
@@ -87,6 +88,7 @@ export function Toolbar() {
         <SpeedTool disabled={disabled} />
         {hasVideos && <SubtitlesTool disabled={disabled} />}
         {hasVideos && <ExtractFramesTool disabled={disabled} />}
+        {hasVideos && <ApplyRangeTool disabled={disabled} />}
         {!hasVideos && (
           <>
             <WatermarkTool disabled={disabled} />

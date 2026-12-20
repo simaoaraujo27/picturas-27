@@ -8,6 +8,7 @@ the same ones the frontend already sends to the image tools.
 from PIL import Image, ImageEnhance, ImageOps
 
 from utils.lut_effect import apply_lut
+from utils.range_effect import InvalidRangeEffect, validate_apply_range_params
 from utils.text_effect import apply_text_overlay
 
 
@@ -70,18 +71,34 @@ FRAME_EFFECTS = {
 # Effects that act on time (only meaningful for video)
 TIME_EFFECTS = {"trim", "speed"}
 
-SUPPORTED = set(FRAME_EFFECTS) | TIME_EFFECTS
+SUPPORTED = set(FRAME_EFFECTS) | TIME_EFFECTS | {"apply_range"}
 
 
 class UnsupportedEffect(Exception):
     pass
 
 
-def apply_frame_effects(img: Image.Image, tools: list) -> Image.Image:
-    """Applies the frame effects in `tools`, in the given order."""
-    for tool in tools:
+def apply_frame_effects(img: Image.Image, tools: list, range_times: dict = None) -> Image.Image:
+    """Applies the frame effects in `tools`, in the given order.
+
+    `range_times` maps each `apply_range` tool's pipeline index to the current
+    frame time in the video timeline at that point of the pipeline.
+    """
+    for index, tool in enumerate(tools):
         name = tool["procedure"]
         if name in TIME_EFFECTS:
+            continue
+        if name == "apply_range":
+            params = tool.get("params") or {}
+            validate_apply_range_params(params)
+            if range_times is None or index not in range_times:
+                raise InvalidRangeEffect("Range effect requires a frame timeline time")
+            at_time = range_times[index]
+            if params["start"] <= at_time < params["end"]:
+                inner = params["tool"]
+                img = FRAME_EFFECTS[inner](img, **(params["toolParams"] or {}))
+                if img.mode != "RGB":
+                    img = img.convert("RGB")
             continue
         fn = FRAME_EFFECTS.get(name)
         if fn is None:

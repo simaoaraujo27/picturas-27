@@ -72,6 +72,11 @@ from the Phase 1 report.
 adapted into the shared `Tools/utils/lut_effect.py` renderer, bundled `.cube` presets and `lut`
 tool. Contributor names to be confirmed from the Phase 1 report.
 
+**PL3-G6** — applying a frame effect to a time range of a video (UC-VID-001), adapted into the
+`apply_range` composite pipeline tool, validation in `projects/utils/video.js` and
+`Tools/utils/range_effect.py`, and worker execution in `Tools/video/`. Contributor names to be
+confirmed from the Phase 1 report.
+
 ## Continuation — Group PL?-?, 2026/2027
 
 That is you. Add your names here as you start working on the project:

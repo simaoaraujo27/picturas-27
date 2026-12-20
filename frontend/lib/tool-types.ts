@@ -110,6 +110,27 @@ export interface ExtractFramesParams {
   format: "png" | "jpeg";
 }
 
+export type RangeInnerTool =
+  | "brightness"
+  | "contrast"
+  | "saturation"
+  | "binarization"
+  | "text_overlay"
+  | "lut";
+
+export interface ApplyRangeToolParams {
+  tool: RangeInnerTool;
+  toolParams:
+    | BrightnessToolParams
+    | ContrastToolParams
+    | SaturationToolParams
+    | BinarizationToolParams
+    | TextOverlayToolParams
+    | LutToolParams;
+  start: number;
+  end: number;
+}
+
 export type ToolParams =
   | BinarizationToolParams
   | BorderToolParams
@@ -125,6 +146,7 @@ export type ToolParams =
   | SpeedToolParams
   | ExpandAiParams
   | ExtractFramesParams
+  | ApplyRangeToolParams
   | object;
 
 export type ToolNames =
@@ -151,4 +173,5 @@ export type ToolNames =
   | "text_overlay"
   | "subtitles"
   | "extract_frames"
+  | "apply_range"
   | "project";

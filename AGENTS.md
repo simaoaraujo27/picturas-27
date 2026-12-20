@@ -36,8 +36,9 @@ Behind the gateway:
   - AI tools: `bg_remove_ai`, `cut_ai`, `expand_ai` (uses `generative-mock/`), `obj_ai`,
     `people_ai`, `text_ai`, `upgrade_ai`.
   - `Tools/utils/`: shared RabbitMQ, image I/O and message helpers, plus `text_effect.py`
-    (bundled font and text overlay PIL math used by both `text_overlay` and `video_tool`) and
-    `lut_effect.py` (bundled `.cube` presets and colour LUT math used by `lut` and `video_tool`).
+    (bundled font and text overlay PIL math used by both `text_overlay` and `video_tool`),
+    `lut_effect.py` (bundled `.cube` presets and colour LUT math used by `lut` and `video_tool`)
+    and `range_effect.py` (validation for the `apply_range` composite video effect).
   - `Tools/video/` (`video_tool`): the single video worker, see below.
 - `rabbitMQ/definitions.json`: queues, exchange and bindings.
 - `docker-compose.yaml`: the single source of truth for services and configuration.
@@ -71,6 +72,14 @@ Behind the gateway:
   presets in `Tools/utils/luts/`, parsed and trilinearly interpolated with numpy in
   `Tools/utils/lut_effect.py`). `validateLutParams` in `projects/utils/video.js` mirrors the
   Python validation; preview cache keys include the params.
+- `apply_range` is video-only and project-wide: wraps one allowed frame effect (`brightness`,
+  `contrast`, `saturation`, `binarization`, `text_overlay`, `lut`) in `tool`/`toolParams`, applied
+  where `start <= t < end`. Times are relative to the video at that point of the pipeline
+  (preceding trims shorten and speeds rescale it). `validateApplyRangeParams` in
+  `projects/utils/video.js` validates at the boundary; `Tools/utils/range_effect.py` and
+  `video_processor.py` validate again, including the interval against the duration at that
+  pipeline point. Frames outside the interval pass through unchanged; invalid params fail
+  without output.
 - `subtitles` is video-only and project-wide (no `imgId`): Faster-Whisper CPU/int8
   detects the spoken language and burns captions into the MP4. No audio/speech is a no-op.
   It runs as an ordered stage inside the existing video worker; contiguous ordinary

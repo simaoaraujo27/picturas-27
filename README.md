@@ -47,6 +47,8 @@ PictuRAS is a web-based image and video editing platform that combines tradition
   video in the spoken language — see [Video Tools](#-video-tools)
 - **Extract frames**: turn every video into up to 100 PNG/JPEG stills, by count or interval,
   as the last pipeline step
+- **Apply to a time range**: apply brightness, contrast, saturation, binarization, text overlay
+  or a colour LUT only between two times of the video
 - **Shared effects**: brightness, contrast, saturation, colour LUTs, binarization, border, text overlay,
   resize, rotate and crop also apply to every frame of a video
 - **Fast preview**: previews render only the first 3 s (`VIDEO_PREVIEW_SECONDS`)
@@ -482,8 +484,28 @@ Adapted from the Phase 1 submission for UC-VID-002/UC-VID-005 (see [AUTHORS.md](
 
 ## 🎬 Video Tools
 
-Besides `trim` and `speed`, projects with videos have two project-wide, video-only tools. Both
-run inside the existing `video_tool` worker; images in the same project skip them.
+Besides `trim` and `speed`, projects with videos have three project-wide, video-only tools. They
+all run inside the existing `video_tool` worker; images in the same project skip them.
+
+### Apply a tool to a time range
+
+Choose **Apply to range** in the toolbar, pick one inner tool (brightness, contrast, saturation,
+binarization, text overlay or colour LUT), set its parameters and the interval in seconds, then
+**Preview** or **Save**. The inner tool is applied only to frames whose pipeline time satisfies
+`start <= t < end`; it applies to every video in the project and counts as one operation per video.
+
+- Order matters: times are relative to the video **at that point of the pipeline**. A trim before
+  the range shortens its timeline and a speed before it rescales its timeline; trims and speeds
+  after the range do not change the range's times. Intervals must satisfy `0 <= start < end` and
+  end within the duration at that pipeline point.
+- The same rules are enforced in `projects` (`validateApplyRangeParams`) and in the video worker
+  (`Tools/utils/range_effect.py` and `video_processor.py`), so invalid inner tools, parameters or
+  intervals are rejected before output is written.
+- Preview still renders the first `VIDEO_PREVIEW_SECONDS` (3 s) of the edited output; a range
+  outside that excerpt has no visible effect in preview. Preview cache keys include the inner
+  tool, its parameters and the interval.
+
+Adapted from the Phase 1 submission of group **PL3-G6** (UC-VID-001, see [AUTHORS.md](AUTHORS.md)).
 
 ### Automatic subtitles
 

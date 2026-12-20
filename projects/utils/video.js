@@ -15,10 +15,11 @@ const ALLOWED_VIDEO_CODECS = ["h264", "hevc", "vp8", "vp9", "av1", "mpeg4"];
 // Effects the video worker can apply
 const VIDEO_TOOLS = [
   "brightness", "contrast", "saturation", "rotate", "resize",
-  "binarization", "cut", "border", "text_overlay", "lut", "trim", "speed", "subtitles", "extract_frames",
+  "binarization", "cut", "border", "text_overlay", "lut", "apply_range",
+  "trim", "speed", "subtitles", "extract_frames",
 ];
 // Effects that only exist for video (images ignore them)
-const VIDEO_ONLY_TOOLS = ["trim", "speed", "subtitles", "extract_frames"];
+const VIDEO_ONLY_TOOLS = ["trim", "speed", "subtitles", "extract_frames", "apply_range"];
 
 // Effects that belong to the video they were defined on (params.imgId),
 // because their values only make sense for that video
@@ -251,6 +252,57 @@ function validateLutParams(params) {
   return null;
 }
 
+// Video-only composite effect applied to one inner frame effect for a time interval.
+const RANGE_INNER_TOOLS = [
+  "brightness", "contrast", "saturation", "binarization", "text_overlay", "lut",
+];
+const RANGE_FACTOR_KEYS = {
+  brightness: "brightness",
+  contrast: "contrastFactor",
+  saturation: "saturationFactor",
+};
+
+function validateApplyRangeParams(params) {
+  if (!params || typeof params !== "object" || Array.isArray(params)) {
+    return "Range effect params are required";
+  }
+  for (const key of ["tool", "toolParams", "start", "end"]) {
+    if (!(key in params)) return `Range effect params are missing '${key}'`;
+  }
+  const { tool, toolParams, start, end } = params;
+  if (typeof tool !== "string" || !RANGE_INNER_TOOLS.includes(tool)) {
+    return `Range effect tool must be one of: ${RANGE_INNER_TOOLS.join(", ")}`;
+  }
+  if (!toolParams || typeof toolParams !== "object" || Array.isArray(toolParams)) {
+    return "Range effect tool params are required";
+  }
+  if (Object.prototype.hasOwnProperty.call(RANGE_FACTOR_KEYS, tool)) {
+    const value = toolParams[RANGE_FACTOR_KEYS[tool]];
+    if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 2) {
+      return `Range ${tool} must be between 0 and 2`;
+    }
+  } else if (tool === "binarization") {
+    const threshold = toolParams.threshold;
+    if (typeof threshold !== "number" || !Number.isInteger(threshold) ||
+        threshold < 0 || threshold > 255) {
+      return "Range binarization threshold must be an integer between 0 and 255";
+    }
+  } else if (tool === "text_overlay") {
+    const error = validateTextOverlayParams(toolParams);
+    if (error) return error;
+  } else if (tool === "lut") {
+    const error = validateLutParams(toolParams);
+    if (error) return error;
+  }
+  if (typeof start !== "number" || !Number.isFinite(start) || start < 0) {
+    return "Range effect start must be a non-negative number";
+  }
+  if (typeof end !== "number" || !Number.isFinite(end) || end <= start) {
+    return "Range effect end must be after start";
+  }
+  return null;
+}
+
 function validatePipelineTools(tools) {
   for (const tool of tools || []) {
     if (tool && tool.procedure === "text_overlay") {
@@ -259,6 +311,10 @@ function validatePipelineTools(tools) {
     }
     if (tool && tool.procedure === "lut") {
       const error = validateLutParams(tool.params);
+      if (error) return error;
+    }
+    if (tool && tool.procedure === "apply_range") {
+      const error = validateApplyRangeParams(tool.params);
       if (error) return error;
     }
   }
@@ -296,6 +352,7 @@ module.exports = {
   validateFrameExtraction,
   validateTextOverlayParams,
   validateLutParams,
+  validateApplyRangeParams,
   validatePipelineTools,
   insertPipelineTool,
 };

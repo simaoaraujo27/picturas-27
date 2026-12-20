@@ -21,6 +21,7 @@ from pika.exchange_type import ExchangeType
 import utils.env as env
 from effects import UnsupportedEffect
 from utils.lut_effect import InvalidLut
+from utils.range_effect import InvalidRangeEffect
 from utils.text_effect import InvalidTextOverlay
 from video_processor import InvalidSpeed, InvalidTrim, InvalidVideo, process_video
 
@@ -39,6 +40,7 @@ CODES = {
     "invalid_speed": 2005,
     "invalid_text_overlay": 2006,
     "invalid_lut": 2007,
+    "invalid_range": 2008,
 }
 
 
@@ -169,6 +171,8 @@ class VideoWorker:
                 self._reply_error(msg_id, started, CODES["invalid_text_overlay"], str(e), input_uri)
             except InvalidLut as e:
                 self._reply_error(msg_id, started, CODES["invalid_lut"], str(e), input_uri)
+            except InvalidRangeEffect as e:
+                self._reply_error(msg_id, started, CODES["invalid_range"], str(e), input_uri)
             except InvalidVideo as e:
                 self._reply_error(msg_id, started, CODES["invalid_video"], str(e), input_uri)
             except Exception as e:  # noqa: BLE001 - any other failure is reported

@@ -23,6 +23,7 @@ from PIL import Image
 
 from effects import SUPPORTED, UnsupportedEffect, apply_frame_effects
 from utils.lut_effect import InvalidLut, validate_lut_params
+from utils.range_effect import InvalidRangeEffect, validate_apply_range_params
 from utils.text_effect import InvalidTextOverlay, validate_text_overlay_params
 
 # Preview: only the first seconds
@@ -164,10 +165,38 @@ def validate_tools(tools: list) -> None:
             validate_text_overlay_params(tool.get("params") or {})
         if tool.get("procedure") == "lut":
             validate_lut_params(tool.get("params") or {})
+        if tool.get("procedure") == "apply_range":
+            validate_apply_range_params(tool.get("params") or {})
         if tool.get("procedure") not in SUPPORTED | {"subtitles", "extract_frames"}:
             raise UnsupportedEffect(
                 f"Effect '{tool.get('procedure')}' is not available for video"
             )
+
+
+def resolve_range_contexts(tools: list, duration: float) -> dict:
+    """Validates range interval bounds and returns each range tool's timeline mapping.
+
+    A range's start/end are relative to the video at that point of the pipeline:
+    trims and speed changes that appear before it shorten and rescale the
+    timeline, while those after it do not.
+    """
+    contexts = {}
+    for index, tool in enumerate(tools):
+        if tool.get("procedure") != "apply_range":
+            continue
+        params = tool.get("params") or {}
+        validate_apply_range_params(params)
+        prefix = tools[:index]
+        prefix_start, prefix_end = resolve_trim(prefix, duration)
+        prefix_speed = resolve_speed(prefix)
+        point_duration = (prefix_end - prefix_start) / prefix_speed
+        if params["end"] > point_duration + 1e-3:
+            raise InvalidRangeEffect(
+                f"Range effect [{params['start']}, {params['end']}] s is outside "
+                f"the video duration at this point ({point_duration:.2f} s)"
+            )
+        contexts[index] = (prefix_start, prefix_speed)
+    return contexts
 
 
 def _process_video(input_path: str, output_path: str, tools: list,
@@ -181,7 +210,9 @@ def _process_video(input_path: str, output_path: str, tools: list,
     validate_tools(tools)
     speed = resolve_speed(tools)
     info = probe(input_path)
-    start, end = resolve_trim(tools, info["duration"])
+    full_start, full_end = resolve_trim(tools, info["duration"])
+    range_contexts = resolve_range_contexts(tools, info["duration"])
+    start, end = full_start, full_end
     if preview:
         # the preview shows PREVIEW_SECONDS of output, i.e. PREVIEW_SECONDS * speed of source
         end = min(end, start + PREVIEW_SECONDS * speed)
@@ -215,7 +246,12 @@ def _process_video(input_path: str, output_path: str, tools: list,
             if len(raw) < frame_bytes:
                 break
             frame = Image.frombytes("RGB", (w, h), raw)
-            out = apply_frame_effects(frame, tools)
+            out_time = frames / info["fps"]
+            range_times = {
+                index: (full_start + out_time * speed - prefix_start) / prefix_speed
+                for index, (prefix_start, prefix_speed) in range_contexts.items()
+            }
+            out = apply_frame_effects(frame, tools, range_times)
 
             if encoder is None:
                 encoder = _start_encoder(input_path, tmp_out, out.size, info,
@@ -338,14 +374,15 @@ def process_video(input_path: str, output_path: str, tools: list,
         stages.append(pending)
 
     # A preview is the first seconds of the final timeline. Cutting the initial
-    # input before a later trim/speed would discard needed frames or produce the
-    # wrong preview length. Keep preceding stages complete until the final
-    # temporal stage; ordinary pipelines still limit input before recognition.
-    # This deliberately trades more recognition work for correct downstream cuts.
+    # input before a later trim/speed/range would discard needed frames or
+    # produce the wrong preview length. Keep preceding stages complete until the
+    # final temporal stage; ordinary pipelines still limit input before
+    # recognition. This deliberately trades more recognition work for correct
+    # downstream cuts and range validation.
     preview_stage = max(
         (index for index, stage in enumerate(stages)
          if stage is not None and any(
-             tool.get("procedure") in {"trim", "speed"} for tool in stage)),
+             tool.get("procedure") in {"trim", "speed", "apply_range"} for tool in stage)),
         default=0,
     )
 

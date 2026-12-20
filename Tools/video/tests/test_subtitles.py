@@ -100,6 +100,10 @@ def test_captions_clamp_times_and_remove_markup(tmp_path):
     ({"procedure": "trim", "params": {"start": 3, "end": 4}}, 1),
     ({"procedure": "speed", "params": {"factor": 0.5}}, 3),
     ({"procedure": "speed", "params": {"factor": 2}}, 2),
+    # A late range is valid in the full video and preview must still cut to 3 s.
+    ({"procedure": "apply_range", "params": {
+        "tool": "brightness", "toolParams": {"brightness": 0.8},
+        "start": 3.2, "end": 3.8}}, 3),
 ])
 def test_preview_after_temporal_edit(sample_video, tmp_path, monkeypatch,
                                      following, expected_duration):
