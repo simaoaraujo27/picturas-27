@@ -48,6 +48,13 @@
             "arguments": {}
         },
         {
+            "name": "text_overlay_queue",
+            "vhost": "/",
+            "durable": true,
+            "auto_delete": false,
+            "arguments": {}
+        },
+        {
             "name": "brightness_queue",
             "vhost": "/",
             "durable": true,
@@ -200,6 +207,14 @@
             "destination": "border_queue",
             "destination_type": "queue",
             "routing_key": "border_queue",
+            "arguments": {}
+        },
+        {
+            "source": "picturas",
+            "vhost": "/",
+            "destination": "text_overlay_queue",
+            "destination_type": "queue",
+            "routing_key": "text_overlay_queue",
             "arguments": {}
         },
         {

@@ -15,7 +15,7 @@ const ALLOWED_VIDEO_CODECS = ["h264", "hevc", "vp8", "vp9", "av1", "mpeg4"];
 // Effects the video worker can apply
 const VIDEO_TOOLS = [
   "brightness", "contrast", "saturation", "rotate", "resize",
-  "binarization", "cut", "border", "trim", "speed", "subtitles", "extract_frames",
+  "binarization", "cut", "border", "text_overlay", "trim", "speed", "subtitles", "extract_frames",
 ];
 // Effects that only exist for video (images ignore them)
 const VIDEO_ONLY_TOOLS = ["trim", "speed", "subtitles", "extract_frames"];
@@ -194,6 +194,55 @@ function validateFrameExtraction(tools) {
   return null;
 }
 
+// Text overlay parameters shared by the image tool and the video worker.
+const TEXT_OVERLAY_POSITIONS = [
+  "top-left", "top-center", "top-right",
+  "middle-left", "middle-center", "middle-right",
+  "bottom-left", "bottom-center", "bottom-right",
+];
+
+function validateTextOverlayParams(params) {
+  if (!params || typeof params !== "object" || Array.isArray(params)) {
+    return "Text overlay params are required";
+  }
+  const { text, position, fontSize, color, opacity } = params;
+  if (typeof text !== "string" || text.trim().length === 0) {
+    return "Text overlay text is required";
+  }
+  if ([...text].length > 200) {
+    return "Text overlay text must be at most 200 characters";
+  }
+  // Newlines are allowed; other control characters are rejected.
+  if (/[\u0000-\u0009\u000B-\u001F\u007F]/.test(text)) {
+    return "Text overlay text contains unsupported control characters";
+  }
+  if (!TEXT_OVERLAY_POSITIONS.includes(position)) {
+    return "Text overlay position is invalid";
+  }
+  if (typeof fontSize !== "number" || !Number.isInteger(fontSize) ||
+      fontSize < 8 || fontSize > 512) {
+    return "Text overlay font size must be an integer between 8 and 512";
+  }
+  if (typeof color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(color)) {
+    return "Text overlay color must be a hex color (#RRGGBB)";
+  }
+  if (typeof opacity !== "number" || !Number.isFinite(opacity) ||
+      opacity < 0 || opacity > 1) {
+    return "Text overlay opacity must be between 0 and 1";
+  }
+  return null;
+}
+
+function validatePipelineTools(tools) {
+  for (const tool of tools || []) {
+    if (tool && tool.procedure === "text_overlay") {
+      const error = validateTextOverlayParams(tool.params);
+      if (error) return error;
+    }
+  }
+  return validateFrameExtraction(tools);
+}
+
 // Newly added effects run before the terminal extractor, regardless of client position.
 function insertPipelineTool(tools, tool) {
   const ordered = [...(tools || [])].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
@@ -223,5 +272,7 @@ module.exports = {
   unsupportedVideoTools,
   videoOps,
   validateFrameExtraction,
+  validateTextOverlayParams,
+  validatePipelineTools,
   insertPipelineTool,
 };

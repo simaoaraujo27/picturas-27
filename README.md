@@ -18,6 +18,7 @@ PictuRAS is a web-based image and video editing platform that combines tradition
 - [HTTPS and Certificates](#-https-and-certificates)
 - [Configuration](#-configuration)
 - [Project Structure](#-project-structure)
+- [Text Overlay](#-text-overlay)
 - [Video Tools](#-video-tools)
 - [Development Workflow](#-development-workflow)
 - [Troubleshooting](#-troubleshooting)
@@ -33,7 +34,7 @@ PictuRAS is a web-based image and video editing platform that combines tradition
 
 - **Basic Editing**: brightness, contrast, saturation adjustments
 - **Geometric Operations**: resize, rotate, crop
-- **Filters and Effects**: binarization, borders, watermark
+- **Filters and Effects**: binarization, borders, text overlay, watermark
 - **Bulk Processing**: apply a pipeline of tools to multiple images
 
 ### Video Editing
@@ -45,8 +46,8 @@ PictuRAS is a web-based image and video editing platform that combines tradition
   video in the spoken language — see [Video Tools](#-video-tools)
 - **Extract frames**: turn every video into up to 100 PNG/JPEG stills, by count or interval,
   as the last pipeline step
-- **Shared effects**: brightness, contrast, saturation, binarization, border, resize, rotate and
-  crop also apply to every frame of a video
+- **Shared effects**: brightness, contrast, saturation, binarization, border, text overlay,
+  resize, rotate and crop also apply to every frame of a video
 - **Fast preview**: previews render only the first 3 s (`VIDEO_PREVIEW_SECONDS`)
 - **Export**: always MP4 (H.264 + AAC), keeping the original audio
 - AI tools, watermark and PDF export are image-only and hidden in projects that contain videos
@@ -144,8 +145,8 @@ image from the shared `image_data` volume, and publishes the result back to the 
 exchange:
 
 `binarization` · `border` · `brightness` · `contrast` · `cut` · `resize` · `rotate` ·
-`saturation` · `watermark` · `bg_remove_ai` · `cut_ai` · `expand_ai` · `obj_ai` · `people_ai` ·
-`text_ai` · `upgrade_ai`
+`saturation` · `text_overlay` · `watermark` · `bg_remove_ai` · `cut_ai` · `expand_ai` · `obj_ai` ·
+`people_ai` · `text_ai` · `upgrade_ai`
 
 > The `watermark` tool runs from a pre-built public image
 > (`prcsousa/picturas-watermark-tool-ms`) instead of being built from this repository — it is a
@@ -422,6 +423,7 @@ picturas-27/
 │   ├── models/               #   pre-downloaded ML weights (e.g. yolov5su.pt)
 │   ├── bg_remove_ai/  cut_ai/  expand_ai/  obj_ai/  people_ai/  text_ai/  upgrade_ai/
 │   ├── binarization/  border/  brightness/  contrast/  cut/  resize/  rotate/  saturation/
+│   ├── text_overlay/         #   text overlay image tool (shares PIL math with video_tool)
 │   └── video/                #   video_tool: ffmpeg worker for whole video pipelines
 ├── samples/video/            # Sample videos for manual tests (valid, MOV, too long, corrupted)
 ├── rabbitMQ/                 # Broker image with queue/exchange definitions
@@ -432,6 +434,28 @@ picturas-27/
 ├── docker-compose.yaml       # Service orchestration — the single source of truth
 └── LICENSE                   # CC BY-NC-SA 4.0
 ```
+
+---
+
+## ✏️ Text Overlay
+
+Choose **Overlay Text** in the toolbar, enter text (up to 200 characters, newlines allowed),
+pick one of nine anchors, a font size (8–512 px), a `#RRGGBB` color and opacity (0–100%), then
+**Preview** or **Save**. The tool applies to every image and video in the project; each effect
+on a video counts as one operation.
+
+- Images are rendered by the new `text_overlay_tool` microservice (`Tools/text_overlay/`).
+  Videos use the same shared PIL code (`Tools/utils/text_effect.py`) as a frame effect in
+  `Tools/video/effects.py`, so both media types render identically and respect pipeline order
+  (including trim and speed).
+- The bundled font is DejaVu Sans (`Tools/utils/fonts/DejaVuSans.ttf`, license alongside); no
+  system font installation or external dependency is needed.
+- Parameters are validated in `projects` before saving/previewing/processing and again in the
+  image tool and video worker; invalid text, anchors, sizes, colors or opacity return a clear
+  error and leave no partial output.
+- The preview cache key includes all text overlay parameters, so edits invalidate previews.
+
+Adapted from the Phase 1 submission of group **PL3-G7** (UC-VID-004, see [AUTHORS.md](AUTHORS.md)).
 
 ---
 

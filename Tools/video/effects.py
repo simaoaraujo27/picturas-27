@@ -7,6 +7,8 @@ the same ones the frontend already sends to the image tools.
 """
 from PIL import Image, ImageEnhance, ImageOps
 
+from utils.text_effect import apply_text_overlay
+
 
 def brightness(img: Image.Image, brightness: float) -> Image.Image:
     return ImageEnhance.Brightness(img).enhance(float(brightness))
@@ -42,6 +44,10 @@ def border(img: Image.Image, borderWidth: int, r: int, g: int, b: int) -> Image.
     return ImageOps.expand(img, border=int(borderWidth), fill=(int(r), int(g), int(b)))
 
 
+def text_overlay(img: Image.Image, **params) -> Image.Image:
+    return apply_text_overlay(img, params)
+
+
 # Effects applied frame by frame
 FRAME_EFFECTS = {
     "brightness": brightness,
@@ -52,6 +58,7 @@ FRAME_EFFECTS = {
     "binarization": binarization,
     "cut": cut,
     "border": border,
+    "text_overlay": text_overlay,
 }
 
 # Effects that act on time (only meaningful for video)

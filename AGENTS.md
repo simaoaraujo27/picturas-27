@@ -32,10 +32,11 @@ Behind the gateway:
 - `Tools/<tool>/`: one Python microservice per effect, consuming `<tool>_queue` on the
   `picturas` direct exchange (RabbitMQ) and reading/writing the shared `image_data` volume.
   - Image tools (PIL): `binarization`, `border`, `brightness`, `contrast`, `cut`, `resize`,
-    `rotate`, `saturation`; `watermark` runs from a pre-built public image.
+    `rotate`, `saturation`, `text_overlay`; `watermark` runs from a pre-built public image.
   - AI tools: `bg_remove_ai`, `cut_ai`, `expand_ai` (uses `generative-mock/`), `obj_ai`,
     `people_ai`, `text_ai`, `upgrade_ai`.
-  - `Tools/utils/`: shared RabbitMQ, image I/O and message helpers.
+  - `Tools/utils/`: shared RabbitMQ, image I/O and message helpers, plus `text_effect.py`
+    (bundled font and text overlay PIL math used by both `text_overlay` and `video_tool`).
   - `Tools/video/` (`video_tool`): the single video worker, see below.
 - `rabbitMQ/definitions.json`: queues, exchange and bindings.
 - `docker-compose.yaml`: the single source of truth for services and configuration.
@@ -61,6 +62,10 @@ Behind the gateway:
 - `trim` (`start`/`end` in seconds) and `speed` (`factor` 0.25–5) are video-only and apply to
   one video (`params.imgId`); every other effect applies to all media. Images skip video-only
   tools. Each effect on a video counts as one operation.
+- `text_overlay` applies to images and videos (`text`, `position` anchor, `fontSize` 8–512,
+  `color` `#RRGGBB`, `opacity` 0–1; bundled DejaVu Sans in `Tools/utils/fonts/`).
+  `validateTextOverlayParams` in `projects/utils/video.js` and `Tools/utils/text_effect.py`
+  validate the same bounds; preview cache keys already include the params.
 - `subtitles` is video-only and project-wide (no `imgId`): Faster-Whisper CPU/int8
   detects the spoken language and burns captions into the MP4. No audio/speech is a no-op.
   It runs as an ordered stage inside the existing video worker; contiguous ordinary

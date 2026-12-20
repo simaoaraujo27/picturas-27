@@ -22,6 +22,7 @@ from fractions import Fraction
 from PIL import Image
 
 from effects import SUPPORTED, UnsupportedEffect, apply_frame_effects
+from utils.text_effect import InvalidTextOverlay, validate_text_overlay_params
 
 # Preview: only the first seconds
 PREVIEW_SECONDS = float(os.getenv("VIDEO_PREVIEW_SECONDS", "3"))
@@ -158,6 +159,8 @@ def validate_tools(tools: list) -> None:
             raise InvalidExtraction("Frame extraction must appear once, at the end of the pipeline")
         validate_params(tools[-1].get("params", {}))
     for tool in tools:
+        if tool.get("procedure") == "text_overlay":
+            validate_text_overlay_params(tool.get("params") or {})
         if tool.get("procedure") not in SUPPORTED | {"subtitles", "extract_frames"}:
             raise UnsupportedEffect(
                 f"Effect '{tool.get('procedure')}' is not available for video"

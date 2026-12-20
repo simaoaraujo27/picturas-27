@@ -62,6 +62,12 @@ output:
 - **PG64044** — Vítor Hugo Inácio Mina
 - **PG65418** — João Pedro Belece Bernardo
 
+## Phase 3 integration — 2026/2027
+
+**PL3-G7** — text overlay over images and videos (UC-VID-004), adapted into the shared
+`Tools/utils/text_effect.py` renderer and `text_overlay` tool. Contributor names to be confirmed
+from the Phase 1 report.
+
 ## Continuation — Group PL?-?, 2026/2027
 
 That is you. Add your names here as you start working on the project:

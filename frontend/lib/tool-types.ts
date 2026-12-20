@@ -52,6 +52,25 @@ export interface SaturationToolParams {
   saturationFactor: number; // 0.0 - 2.0 (1.0 normal image)
 }
 
+export type TextOverlayPosition =
+  | "top-left"
+  | "top-center"
+  | "top-right"
+  | "middle-left"
+  | "middle-center"
+  | "middle-right"
+  | "bottom-left"
+  | "bottom-center"
+  | "bottom-right";
+
+export interface TextOverlayToolParams {
+  text: string; // up to 200 characters, newlines allowed
+  position: TextOverlayPosition;
+  fontSize: number; // 8 - 512 px
+  color: string; // #RRGGBB
+  opacity: number; // 0.0 - 1.0
+}
+
 export type ExpandMode = "reflect" | "edge" | "solid" | "generative";
 
 export type ExpandAiParams = {
@@ -93,6 +112,7 @@ export type ToolParams =
   | ResizeToolParams
   | RotateToolParams
   | SaturationToolParams
+  | TextOverlayToolParams
   | TrimToolParams
   | SpeedToolParams
   | ExpandAiParams
@@ -119,6 +139,7 @@ export type ToolNames =
   | "expand_ai"
   | "trim"
   | "speed"
+  | "text_overlay"
   | "subtitles"
   | "extract_frames"
   | "project";

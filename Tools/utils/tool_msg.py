@@ -11,6 +11,7 @@ def callback(ch, method, properties, body):
 class ToolMSG:
     queues = {
         'border': 'border_queue',
+        'text_overlay': 'text_overlay_queue',
         'brightness': 'brightness_queue',
         'contrast': 'contrast_queue',
         'cut': 'cut_queue',
