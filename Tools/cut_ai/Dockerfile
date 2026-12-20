@@ -20,7 +20,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY cut_ai/requirements.txt requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --timeout 1000 --retries 10 -r requirements.txt
 
 COPY ./utils/requirements.txt utils/requirements.txt
 RUN pip install --no-cache-dir -r utils/requirements.txt
