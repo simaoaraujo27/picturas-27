@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="760" viewBox="0 0 1120 760" font-family="DejaVu Sans, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/>
+    </marker>
+    <marker id="an" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#c2410c"/>
+    </marker>
+    <style>
+      .box { rx: 8; ry: 8; fill: #f8fafc; stroke: #475569; stroke-width: 2; }
+      .boxNew { rx: 8; ry: 8; fill: #fff7ed; stroke: #c2410c; stroke-width: 2; }
+      .title { font-size: 13px; font-weight: bold; fill: #0f172a; }
+      .sub { font-size: 11px; fill: #334155; }
+      .lifeline { stroke: #94a3b8; stroke-width: 1.5; stroke-dasharray: 6 5; }
+      .msg { stroke: #334155; stroke-width: 1.7; fill: none; marker-end: url(#a); }
+      .msgNew { stroke: #c2410c; stroke-width: 1.9; fill: none; marker-end: url(#an); }
+      .dash { stroke-dasharray: 6 5; }
+      .label { font-size: 11px; fill: #1e293b; }
+      .mono { font-family: DejaVu Sans Mono, monospace; font-size: 10px; fill: #7c2d12; }
+      .step { font-size: 10px; fill: #64748b; font-weight: bold; }
+    </style>
+  </defs>
+  <rect width="1120" height="760" fill="#ffffff"/>
+  <text x="18" y="28" font-size="17" font-weight="bold" fill="#0f172a">Sequência — aplicar ferramenta a um intervalo (`apply_range`), preview ou processamento</text>
+
+  <!-- Boxes -->
+  <rect x="18" y="45" width="148" height="48" class="boxNew"/><text x="92" y="67" text-anchor="middle" class="title">Frontend</text><text x="92" y="84" text-anchor="middle" class="sub">fragmento React + WS</text>
+  <rect x="190" y="45" width="140" height="48" class="box"/><text x="260" y="67" text-anchor="middle" class="title">apiGateway</text><text x="260" y="84" text-anchor="middle" class="sub">JWT + proxy</text>
+  <rect x="355" y="45" width="190" height="48" class="boxNew"/><text x="450" y="67" text-anchor="middle" class="title">projects</text><text x="450" y="84" text-anchor="middle" class="sub">valida, orquestra, quota</text>
+  <rect x="570" y="45" width="175" height="48" class="box"/><text x="657" y="67" text-anchor="middle" class="title">RabbitMQ</text><text x="657" y="84" text-anchor="middle" class="sub">video_queue / project_queue</text>
+  <rect x="770" y="45" width="185" height="48" class="boxNew"/><text x="862" y="67" text-anchor="middle" class="title">video_tool</text><text x="862" y="84" text-anchor="middle" class="sub">ffprobe, PIL, ffmpeg</text>
+  <rect x="975" y="45" width="130" height="48" class="box"/><text x="1040" y="67" text-anchor="middle" class="title">Storage + WS</text><text x="1040" y="84" text-anchor="middle" class="sub">S3 / ws_queue</text>
+
+  <!-- lifelines -->
+  <line x1="92" y1="93" x2="92" y2="735" class="lifeline"/>
+  <line x1="260" y1="93" x2="260" y2="735" class="lifeline"/>
+  <line x1="450" y1="93" x2="450" y2="735" class="lifeline"/>
+  <line x1="657" y1="93" x2="657" y2="735" class="lifeline"/>
+  <line x1="862" y1="93" x2="862" y2="735" class="lifeline"/>
+  <line x1="1040" y1="93" x2="1040" y2="735" class="lifeline"/>
+
+  <!-- messages -->
+  <line x1="92" y1="125" x2="258" y2="125" class="msg"/>
+  <text x="102" y="118" class="label">1. POST /preview/:img ou /process</text>
+  <text x="102" y="140" class="mono">{ tools: [..., apply_range{start,end,tool,toolParams}] }</text>
+
+  <line x1="260" y1="168" x2="448" y2="168" class="msg"/>
+  <text x="272" y="161" class="label">2. autoriza e encaminha para projects</text>
+
+  <rect x="450" y="185" width="170" height="52" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.3"/>
+  <text x="535" y="201" text-anchor="middle" class="label">3. valida pipeline e quota</text>
+  <text x="535" y="216" text-anchor="middle" class="mono">validateApplyRangeParams</text>
+  <text x="535" y="230" text-anchor="middle" class="mono">validatePipelineTools</text>
+
+  <line x1="450" y1="265" x2="655" y2="265" class="msg"/>
+  <text x="462" y="258" class="label">4. publica job na video_queue</text>
+  <text x="462" y="280" class="mono">params.tools (uma mensagem por vídeo)</text>
+
+  <line x1="657" y1="305" x2="860" y2="305" class="msg"/>
+  <text x="670" y="298" class="label">5. entrega mensagem (manual ack no fim)</text>
+
+  <rect x="765" y="325" width="255" height="78" fill="#fff7ed" stroke="#c2410c" stroke-width="1.3"/>
+  <text x="892" y="342" text-anchor="middle" class="label">6. worker: validação e contexto temporal</text>
+  <text x="892" y="358" text-anchor="middle" class="mono">validate_tools + resolve_trim/speed</text>
+  <text x="892" y="373" text-anchor="middle" class="mono">resolve_range_contexts(duration)</text>
+  <text x="892" y="389" text-anchor="middle" class="label">decode 1× → por frame: start ≤ t &lt; end ? efeito : identidade → encode 1×</text>
+
+  <line x1="862" y1="430" x2="1040" y2="430" class="msg"/>
+  <text x="875" y="423" class="label">7. progresso (ws_queue) / output.mp4</text>
+
+  <line x1="862" y1="480" x2="659" y2="480" class="msg"/>
+  <text x="680" y="473" class="label">8. sucesso/erro na project_queue (só no fim)</text>
+
+  <line x1="657" y1="520" x2="452" y2="520" class="msg"/>
+  <text x="468" y="513" class="label">9. callback project_queue (ack do worker)</text>
+
+  <rect x="355" y="545" width="190" height="58" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.3"/>
+  <text x="450" y="562" text-anchor="middle" class="label">10. guarda preview/resultado no S3</text>
+  <text x="450" y="577" text-anchor="middle" class="mono">preview cache key</text>
+  <text x="450" y="593" text-anchor="middle" class="label">(inclui params do intervalo)</text>
+
+  <path d="M 450 625 L 92 625" class="msg dash"/>
+  <text x="110" y="618" class="label">11. preview-ready / resultado ao browser (WS + HTTP)</text>
+  <text x="110" y="638" class="label">erro de validação: HTTP 400 antes de enfileirar; erro no worker: código 2008</text>
+
+  <!-- note -->
+  <rect x="660" y="655" width="435" height="66" fill="#f8fafc" stroke="#94a3b8" stroke-width="1"/>
+  <text x="674" y="674" class="label">Notas: preview renderiza apenas os primeiros 3 s do output final;</text>
+  <text x="674" y="690" class="label">o worker valida o fim do intervalo contra a duração do vídeo nesse ponto</text>
+  <text x="674" y="706" class="label">do pipeline (após trims/speed anteriores). Sem output parcial em falha.</text>
+</svg>

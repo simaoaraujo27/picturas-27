@@ -65,3 +65,20 @@ ser confirmados nos relatórios/MVP da Fase 1 antes de fechar os requisitos.
    worker de vídeo + frontend + testes.
 2. LUTs — reaproveita o mesmo padrão.
 3. Aplicar ferramenta a um intervalo — lógica/validação sobre a base já rodada.
+
+## Estado da integração (20/12/2026)
+
+| # | Funcionalidade | Estado | Commits principais |
+| - | -------------- | ------ | ------------------ |
+| 1 | Sobrepor texto ao vídeo | Integrada, testada e documentada | `06e0a8b` |
+| 2 | Tratamento de cor com LUTs | Integrada, testada e documentada | `6dd0555` |
+| 3 | Aplicar uma ferramenta a um intervalo do vídeo | Integrada, testada e documentada | `2d02964` |
+
+- Validação global: 123 testes Python (`Tools/video/tests`), 23 testes Node
+  (`projects/tests`), `tsc --noEmit` sem erros e build/smoke test Docker dos
+  serviços `video_tool`, `projects` e `frontend`.
+- Relatório, requisitos, decisões arquiteturais, rastreabilidade e evidências
+  de IA: `report/doc-integracao.typ`, `report/ai-usage.md` e `.opencode/skills/`.
+- Nota: os relatórios/MVP da Fase 1 não estavam disponíveis neste ambiente; o
+  âmbito mínimo foi fixado a partir do catálogo do Anexo A das diretrizes e os
+  nomes dos autores de origem ficam a confirmar em `AUTHORS.md`.
