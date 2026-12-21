@@ -112,6 +112,10 @@ cd Tools/video && python3 -m venv .venv && .venv/bin/pip install -r requirements
 .venv/bin/python -m pytest -q tests
 ```
 
+Playwright E2E tests live in `e2e/` and run against the live stack (`https://localhost:8080`):
+`cd e2e && npm install && npx playwright install chromium && npm test`. They need
+`ffmpeg`/`ffprobe` on the host and cover text overlay, LUT, apply-range and toolbar/grid UX.
+
 - Open `https://localhost:8080` (https, port 8080) and accept the self-signed certificate.
 - `users`, `subscriptions` and `apiGateway` bind-mount their source and reload with nodemon.
   The frontend is a production build and Python tools have no bind mount: rebuild them.

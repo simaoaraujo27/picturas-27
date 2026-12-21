@@ -429,6 +429,7 @@ picturas-27/
 │   ├── text_overlay/         #   text overlay image tool (shares PIL math with video_tool)
 │   └── video/                #   video_tool: ffmpeg worker for whole video pipelines
 ├── samples/video/            # Sample videos for manual tests (valid, MOV, too long, corrupted)
+├── e2e/                      # Playwright end-to-end tests (text overlay, LUT, apply-range, UX)
 ├── rabbitMQ/                 # Broker image with queue/exchange definitions
 ├── nginx/nginx.conf          # Reverse proxy, TLS, CORS, WebSocket routing
 ├── certs/                    # Self-signed TLS certificate for Nginx
@@ -612,6 +613,27 @@ docker compose run --rm --no-deps projects sh -c "node --test tests/*.test.js"
 
 For manual tests, `samples/video/` has a valid 10 s 720p MP4, a MOV, a 90 s video that the free
 plan must reject and a corrupted file — see its `README.md` for the expected result of each.
+
+### End-to-end tests (Playwright)
+
+The Playwright suite drives the real UI against the running stack (`https://localhost:8080`).
+Start the stack first, then:
+
+```bash
+cd e2e
+npm install                        # once
+npx playwright install chromium    # once
+npm test                           # headless; add --headed to watch
+```
+
+It needs `ffmpeg`/`ffprobe` on the `PATH` to inspect downloaded results. Override the app URL
+with `E2E_BASE_URL=https://...`. Each test registers its own free user and removes it afterwards
+so the daily quota never leaks between tests; fixtures live in `e2e/fixtures/`.
+
+Coverage: `text-overlay.spec.ts` (image/video batching, preview, audio preservation, validation),
+`lut.spec.ts` (presets/intensities, warm/cool shifts on images and video preview/results, params),
+`apply-range.spec.ts` (interval-only edits in preview/full results, all inner tools, validation and
+image-only hiding) and `ux.spec.ts` (grid video thumbnails, tooltips, dialog widths, defaults).
 
 ### Adding a new tool
 
