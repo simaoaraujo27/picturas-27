@@ -47,9 +47,6 @@ export default function LutTool({ disabled }: { disabled: boolean }) {
         setIntensity(DEFAULT_INTENSITY);
         setHasUnsavedChanges(false);
       }}
-      isDefault={
-        preset === DEFAULT_PRESET && intensity === DEFAULT_INTENSITY
-      }
       disabled={disabled}
       icon={Palette}
       label="Color LUT"

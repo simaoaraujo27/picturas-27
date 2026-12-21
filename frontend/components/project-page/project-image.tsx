@@ -75,12 +75,15 @@ export function ProjectImage({ image, animation = true, active = true }: ImageIt
               <div className="size-full relative bg-black flex items-center justify-center">
                 <video
                   ref={videoRef}
-                  src={image.url}
+                  // Seek a frame in grid thumbnails so the first frame paints even
+                  // when the browser only preloads metadata.
+                  src={animation ? `${image.url}#t=0.1` : image.url}
                   controls={!animation}
                   muted={animation}
                   playsInline
                   preload="metadata"
                   className="size-full object-contain"
+                  onLoadedMetadata={() => setLoaded(true)}
                   onLoadedData={() => setLoaded(true)}
                 />
                 <div className="absolute top-2 left-2 flex items-center gap-1 rounded bg-black/60 px-2 py-0.5 text-xs text-white">

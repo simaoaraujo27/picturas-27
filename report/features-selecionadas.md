@@ -29,7 +29,7 @@ ser confirmados nos relatórios/MVP da Fase 1 antes de fechar os requisitos.
   relatório/MVP mais claro).
 - **Mídia:** imagem e vídeo.
 - **Âmbito mínimo:** LUTs pré-definidos (`.cube` incluídos no repo) com
-  intensidade 0–1, aplicados com PIL + numpy.
+  intensidade 0–1, aplicados com PIL (`Color3DLUT`) e parser em numpy.
 - **Bem feito:** parser `.cube` com validação (formato, dimensão, limite de
   tamanho), interpolação trilinear correta, LUT incluído na chave de cache de
   preview, consistência imagem/vídeo e testes com cores conhecidas e limites.

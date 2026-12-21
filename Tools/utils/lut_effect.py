@@ -10,7 +10,7 @@ import re
 from functools import lru_cache
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 PRESETS = ("warm", "cool", "mono")
 MIN_LUT_SIZE = 2
@@ -129,29 +129,14 @@ def load_preset(preset):
 def apply_lut_table(img: Image.Image, table, intensity: float = 1.0) -> Image.Image:
     """Applies a parsed 3D LUT table with trilinear interpolation and intensity."""
     rgb = img.convert("RGB")
-    arr = np.asarray(rgb, dtype=np.float32) / 255.0
-    n = table.shape[0]
-    pos = arr * (n - 1)
-    lo = np.floor(pos).astype(np.int32)
-    hi = np.minimum(lo + 1, n - 1)
-    frac = pos - lo
-    fr, fg, fb = frac[..., 0:1], frac[..., 1:2], frac[..., 2:3]
-
-    r0, g0, b0 = lo[..., 0], lo[..., 1], lo[..., 2]
-    r1, g1, b1 = hi[..., 0], hi[..., 1], hi[..., 2]
-    graded = (
-        table[r0, g0, b0] * (1 - fr) * (1 - fg) * (1 - fb)
-        + table[r0, g0, b1] * (1 - fr) * (1 - fg) * fb
-        + table[r0, g1, b0] * (1 - fr) * fg * (1 - fb)
-        + table[r0, g1, b1] * (1 - fr) * fg * fb
-        + table[r1, g0, b0] * fr * (1 - fg) * (1 - fb)
-        + table[r1, g0, b1] * fr * (1 - fg) * fb
-        + table[r1, g1, b0] * fr * fg * (1 - fb)
-        + table[r1, g1, b1] * fr * fg * fb
-    )
-    blended = arr + (graded - arr) * np.float32(intensity)
-    pixels = np.clip(np.rint(blended * 255.0), 0, 255).astype(np.uint8)
-    return Image.fromarray(pixels)
+    if intensity <= 0:
+        return rgb
+    # Color3DLUT expects table[b, g, r, channels] order (red varies fastest).
+    lut = ImageFilter.Color3DLUT(table.shape[0], np.ascontiguousarray(table.transpose(2, 1, 0, 3)))
+    graded = rgb.filter(lut)
+    if intensity >= 1:
+        return graded
+    return Image.blend(rgb, graded, float(intensity))
 
 
 def apply_lut(img: Image.Image, params: dict) -> Image.Image:

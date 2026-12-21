@@ -1,6 +1,7 @@
 import { Inter, Indie_Flower } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import ReactQueryProvider from "@/components/query-client";
 import { Metadata } from "next";
@@ -34,6 +35,7 @@ export default function RootLayout({
         className={`${inter.variable} ${indieFlower.variable} antialiased font-body`}
       >
         <ThemeProvider>
+        <TooltipProvider delayDuration={200}>
         <ReactQueryProvider>
           <SessionProvider>
             {children}
@@ -41,6 +43,7 @@ export default function RootLayout({
           </SessionProvider>
           <ReactQueryDevtools initialIsOpen={false} />
         </ReactQueryProvider>
+        </TooltipProvider>
       </ThemeProvider>
       </body>
     </html>

@@ -64,13 +64,6 @@ export default function TextOverlayTool({ disabled }: { disabled: boolean }) {
                 ? "Opacity must be between 0 and 1."
                 : null;
 
-  const isDefault =
-    text === DEFAULT_TEXT &&
-    position === DEFAULT_POSITION &&
-    fontSize === DEFAULT_FONT_SIZE &&
-    color === DEFAULT_COLOR &&
-    opacity === DEFAULT_OPACITY;
-
   return (
     <ToolbarButton
       open={open}
@@ -93,12 +86,13 @@ export default function TextOverlayTool({ disabled }: { disabled: boolean }) {
         setOpacity(DEFAULT_OPACITY);
         setHasUnsavedChanges(false);
       }}
-      isDefault={isDefault || error !== null}
+      saveDisabled={error !== null}
+      previewDisabled={error !== null}
       disabled={disabled}
       icon={CaseSensitive}
       label="Overlay Text"
     >
-      <div className="flex flex-col gap-3 w-64">
+      <div className="flex flex-col gap-3 w-80">
         <div className="flex flex-col gap-1">
           <div className="flex justify-between text-xs text-gray-500">
             <Label htmlFor="overlay-text">Text</Label>

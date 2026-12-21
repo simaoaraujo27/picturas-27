@@ -145,7 +145,6 @@ export default function ApplyRangeTool({ disabled }: { disabled: boolean }) {
   };
 
   const error = validate(params);
-  const isDefault = JSON.stringify(params) === JSON.stringify(DEFAULT);
   const factorKey = FACTOR_KEYS[params.tool];
 
   return (
@@ -160,11 +159,10 @@ export default function ApplyRangeTool({ disabled }: { disabled: boolean }) {
         setParams(DEFAULT);
         setHasUnsavedChanges(false);
       }}
-      isDefault={isDefault || error !== null}
       saveDisabled={error !== null}
       previewDisabled={error !== null}
     >
-      <div className="flex flex-col gap-3 w-64">
+      <div className="flex flex-col gap-3 w-80">
         <div className="flex flex-col gap-1">
           <Label htmlFor="range-tool" className="text-xs text-gray-500">Tool</Label>
           <select

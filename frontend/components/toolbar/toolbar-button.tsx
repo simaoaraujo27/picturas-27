@@ -23,7 +23,7 @@ import {
   usePreviewProjectResult,
   useUpdateProjectTool,
 } from "@/lib/mutations/projects";
-import { ProjectTool, ProjectToolResponse } from "@/lib/projects";
+import { ProjectTool, ProjectToolResponse, isVideo } from "@/lib/projects";
 import { useGetSocket } from "@/lib/queries/projects";
 import { Tooltip, TooltipTrigger, TooltipContent } from "../ui/tooltip";
 import { getErrorMessage } from "@/lib/error-messages";
@@ -184,7 +184,12 @@ export function ToolbarButton({
       project.tools.some((item) => item.procedure === "subtitles");
     const hasExtraction = tool.procedure === "extract_frames" ||
       project.tools.some((item) => item.procedure === "extract_frames");
-    const timeoutMs = hasSubtitles || hasExtraction ? 10 * 60 * 1000 : 10000 * (project.tools.length + 1);
+    const hasVideo = project.imgs.some((image) => isVideo(image));
+    const timeoutMs = hasSubtitles || hasExtraction
+      ? 10 * 60 * 1000
+      : hasVideo
+        ? 30000 * (project.tools.length + 1)
+        : 10000 * (project.tools.length + 1);
     previewTimer.current = setTimeout(() => {
       previewTimer.current = null;
       setWaiting(false);
@@ -308,20 +313,20 @@ export function ToolbarButton({
 
   const TButton = () => (
     <Tooltip>
-      <Button
-        variant={variant}
-        className={`size-8 relative ${
-          isPremium && variant === "default" ? "bg-indigo-500 hover:bg-indigo-400" : ""
-        }`}
-        disabled={uiDisabled}
-        onClick={handleClick}
-      >
-        {waiting ? (
-          <LoaderCircle className="animate-spin" />
-        ) : (
-          <>
-            {isPremium ? (
-              <TooltipTrigger asChild>
+      <TooltipTrigger asChild>
+        <Button
+          variant={variant}
+          className={`size-8 relative ${
+            isPremium && variant === "default" ? "bg-indigo-500 hover:bg-indigo-400" : ""
+          }`}
+          disabled={uiDisabled}
+          onClick={handleClick}
+        >
+          {waiting ? (
+            <LoaderCircle className="animate-spin" />
+          ) : (
+            <>
+              {isPremium ? (
                 <div
                   className={
                     isPremium && variant === "default" ? "text-white" : "text-indigo-500"
@@ -331,16 +336,16 @@ export function ToolbarButton({
                   <Sparkle className="h-3 w-3 absolute -top-1 -right-1" />
                   <span className="sr-only">{label}</span>
                 </div>
-              </TooltipTrigger>
-            ) : (
-              <>
-                <Icon className="h-3.5 w-3.5" />
-                <span className="sr-only">{label}</span>
-              </>
-            )}
-          </>
-        )}
-      </Button>
+              ) : (
+                <>
+                  <Icon className="h-3.5 w-3.5" />
+                  <span className="sr-only">{label}</span>
+                </>
+              )}
+            </>
+          )}
+        </Button>
+      </TooltipTrigger>
       <TooltipContent className="ml-2 bg-indigo-500" side="right">
         {label}
       </TooltipContent>
@@ -364,7 +369,7 @@ export function ToolbarButton({
 
       {!locked && (
         <DropdownMenuContent
-          className="w-[--radix-dropdown-menu-trigger-width] min-w-64 rounded-lg"
+          className="w-auto min-w-64 rounded-lg"
           side="right"
           align="end"
           sideOffset={4}

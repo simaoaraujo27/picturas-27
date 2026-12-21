@@ -77,6 +77,11 @@ def test_presets_transform_known_colours_and_limits():
     assert cb > cg > cr
     assert mr == mg == mb and abs(mr - 128) <= 1
 
+    warm_green = apply_lut(Image.new("RGB", (1, 1), (0, 255, 0)), params(preset="warm"))
+    cool_red = apply_lut(Image.new("RGB", (1, 1), (255, 0, 0)), params(preset="cool"))
+    assert warm_green.getpixel((0, 0))[0] > 60
+    assert cool_red.getpixel((0, 0))[2] > 60
+
     for preset in PRESETS:
         black = apply_lut(Image.new("RGB", (1, 1), (0, 0, 0)), params(preset=preset))
         white = apply_lut(Image.new("RGB", (1, 1), (255, 255, 255)), params(preset=preset))

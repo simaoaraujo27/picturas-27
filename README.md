@@ -471,7 +471,8 @@ and video in the project and each effect on a video counts as one operation.
 - Presets are `.cube` files bundled in `Tools/utils/luts/`. The shared parser
   (`Tools/utils/lut_effect.py`) validates the format (`LUT_3D_SIZE` only), size (2–65) and file
   size limit (2 MiB), requires exactly `size³` in-gamut RGB rows and interpolates trilinearly
-  with numpy. Intensity blends the graded colour with the original pixel.
+  with Pillow's `Color3DLUT` filter (the `.cube` parser uses numpy). Intensity blends the
+  graded colour with the original pixel.
 - Images use the `lut_tool` microservice (`Tools/lut/`) and videos reuse the same helper as a
   frame effect in `Tools/video/effects.py`, so images and video frames match and respect
   pipeline order, trim, speed and preview.

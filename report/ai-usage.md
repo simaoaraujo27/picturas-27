@@ -34,9 +34,9 @@ responsável por todo o código, decisões e texto entregues.
    - `text_overlay`: renderer PIL partilhado, fonte DejaVu Sans, microserviço
      de imagem `text_overlay_tool`, fila, efeito no `video_tool`, validação no
      orquestrador, UI e testes.
-   - `lut`: parser `.cube` 3D, interpolação trilinear com numpy, três presets
-     incluídos (`warm`, `cool`, `mono`), microserviço `lut_tool`, fila, efeito
-     de vídeo, validação, UI e testes.
+   - `lut`: parser `.cube` 3D com numpy, interpolação trilinear com Pillow
+     (`Color3DLUT`), três presets incluídos (`warm`, `cool`, `mono`),
+     microserviço `lut_tool`, fila, efeito de vídeo, validação, UI e testes.
    - `apply_range`: efeito composto de vídeo, lista restrita de efeitos
      internos, validação de `tool`/`toolParams`/`start`/`end`, conversão de
      tempo relativa ao ponto do pipeline, integração no preview e nos estágios
@@ -76,7 +76,12 @@ responsável por todo o código, decisões e texto entregues.
 - Smoke tests em contentores: importação e execução de `process_video` com
   `apply_range` (`duration=3.0`, 30 frames), validação de `apply_range` no
   `projects`, e verificação anterior dos presets LUT no contentor `lut_tool`
-  (por exemplo, cinzento `(128,128,128)` com `warm` → `(142,132,112)`).
+  (por exemplo, cinzento `(128,128,128)` com `warm` → `(150,128,106)`).
+- Correções após testes manuais: LUT passou a usar `Color3DLUT` (preview
+  de vídeo de ~60 s para ~5 s e Apply de ~220 s para ~14 s no sample 720p),
+  presets `warm`/`cool` reforçados, UI de ferramentas alargada, dicas em
+  hover na toolbar, thumbs de vídeo no grid, defaults de LUT/texto/intervalo
+  utilizáveis e timeout de preview ajustado para vídeo.
 - Revisão de `git diff --check`, sintaxe Python/Node e preservação de CRLF nos
   ficheiros existentes que o usam.
 

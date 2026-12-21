@@ -77,7 +77,7 @@ TypeScript, build Docker e _smoke tests_ em contentores.
   [Integrada, testada e documentada],
   [Tratamento de cor com LUTs], [PL1-G7 / PL3-G7 (`UC-VID-002` ou `UC-VID-005`)],
   [Âmbito mínimo revisto: presets `.cube` incluídos no repositório e intensidade 0–1. Parser 3D
-   comum e interpolação trilinear com `numpy` em `Tools/utils/lut_effect.py`; três presets
+   comum e interpolação trilinear com `PIL.ImageFilter.Color3DLUT` em `Tools/utils/lut_effect.py`; três presets
    `warm`, `cool`, `mono`; microserviço `lut_tool` e fila `lut_queue`; efeito no worker de vídeo;
    validação; UI e testes.],
   [Integrada, testada e documentada],
@@ -234,7 +234,7 @@ novos usam `UC-F3-nn` e `REQ-F3-{FUNC}-nnn`.
    e causaria múltiplas descodificações/codificações). Consequência: o worker ganha efeitos e
    validação, mantendo uma única passagem de decode/encode.],
   [DA-03], [*LUTs 3D `.cube` incluídos, sem upload arbitrário.* Parser restrito a 3D,
-   `2 <= size <= 65`, 2 MiB, dados em gama, interpolação trilinear em `numpy`; UI oferece apenas
+   `2 <= size <= 65`, 2 MiB, dados em gama, interpolação trilinear com Pillow `Color3DLUT`; UI oferece apenas
    presets conhecidos. Requisitos: REQ-F3-LUT-001, REQ-F3-LUT-002.],
    [Alternativa rejeitada: LUTs 1D ou upload de ficheiros pelo utilizador (mais superfície de
    ataque/DoS e UI/armazenamento extra). Consequência: catálogo fixo de 3 presets é suficiente
