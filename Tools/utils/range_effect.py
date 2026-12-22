@@ -1,17 +1,14 @@
 """Validation for the video-only composite effect applied to a time range."""
 import math
 
-from utils.lut_effect import InvalidLut, validate_lut_params
-from utils.text_effect import InvalidTextOverlay, validate_text_overlay_params
-
-INNER_TOOLS = (
-    "brightness", "contrast", "saturation", "binarization", "text_overlay", "lut",
-)
+INNER_TOOLS = ("brightness", "contrast", "saturation", "binarization")
 _FACTOR_KEYS = {
     "brightness": "brightness",
     "contrast": "contrastFactor",
     "saturation": "saturationFactor",
 }
+MIN_RANGE_SECONDS = 1.0
+RANGE_RESOLUTION = 0.1
 
 
 class InvalidRangeEffect(ValueError):
@@ -34,16 +31,6 @@ def _validate_inner_params(tool, params):
             raise InvalidRangeEffect("Range binarization threshold must be an integer")
         if not 0 <= threshold <= 255:
             raise InvalidRangeEffect("Range binarization threshold must be between 0 and 255")
-    elif tool == "text_overlay":
-        try:
-            validate_text_overlay_params(params)
-        except InvalidTextOverlay as error:
-            raise InvalidRangeEffect(str(error)) from error
-    elif tool == "lut":
-        try:
-            validate_lut_params(params)
-        except InvalidLut as error:
-            raise InvalidRangeEffect(str(error)) from error
 
 
 def validate_apply_range_params(params):
@@ -70,3 +57,8 @@ def validate_apply_range_params(params):
         raise InvalidRangeEffect("Range effect end must be a number")
     if end <= start:
         raise InvalidRangeEffect("Range effect end must be after start")
+    for value in (start, end):
+        if abs(value / RANGE_RESOLUTION - round(value / RANGE_RESOLUTION)) > 1e-9:
+            raise InvalidRangeEffect("Range effect times must use 0.1 s resolution")
+    if end - start < MIN_RANGE_SECONDS - 1e-9:
+        raise InvalidRangeEffect("Range effect interval must be at least 1 s")

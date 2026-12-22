@@ -17,11 +17,6 @@ def inner_params(tool):
         "contrast": {"contrastFactor": 1.5},
         "saturation": {"saturationFactor": 1.5},
         "binarization": {"threshold": 128},
-        "text_overlay": {
-            "text": "Hi", "position": "top-left", "fontSize": 20,
-            "color": "#ff0000", "opacity": 1.0,
-        },
-        "lut": {"preset": "warm", "intensity": 1.0},
     }[tool]
 
 
@@ -38,12 +33,11 @@ def range_tool(tool="brightness", tool_params=None, start=1, end=2):
 
 
 def test_range_validation_accepts_allowed_inner_tools_and_boundaries():
-    assert INNER_TOOLS == (
-        "brightness", "contrast", "saturation", "binarization", "text_overlay", "lut",
-    )
+    assert INNER_TOOLS == ("brightness", "contrast", "saturation", "binarization")
     for tool in INNER_TOOLS:
         validate_apply_range_params(range_tool(tool)["params"])
-    validate_apply_range_params(range_tool(start=0, end=0.01)["params"])
+    validate_apply_range_params(range_tool(start=0, end=1)["params"])
+    validate_apply_range_params(range_tool(start=2.5, end=7.2)["params"])
 
 
 def test_range_validation_rejects_bad_outer_and_inner_parameters():
@@ -56,12 +50,16 @@ def test_range_validation_rejects_bad_outer_and_inner_parameters():
         {"tool": "resize", "toolParams": {"width": 10, "height": 10}, "start": 0, "end": 1},
         {"tool": "apply_range", "toolParams": {}, "start": 0, "end": 1},
         {"tool": "trim", "toolParams": {}, "start": 0, "end": 1},
+        {"tool": "text_overlay", "toolParams": {"text": "ok", "position": "top-left", "fontSize": 20, "color": "#ffffff", "opacity": 1}, "start": 0, "end": 1},
+        {"tool": "lut", "toolParams": {"preset": "sepia", "intensity": 1}, "start": 0, "end": 1},
         {"tool": None, "toolParams": {}, "start": 0, "end": 1},
         {"tool": "brightness", "toolParams": None, "start": 0, "end": 1},
         {"tool": "brightness", "toolParams": [], "start": 0, "end": 1},
         range_tool(start=-0.01, end=1)["params"],
         range_tool(start=1, end=1)["params"],
         range_tool(start=1, end=0.5)["params"],
+        range_tool(start=0, end=0.5)["params"],
+        range_tool(start=0.05, end=1.05)["params"],
         range_tool(start="0", end=1)["params"],
         range_tool(start=True, end=1)["params"],
         range_tool(start=float("nan"), end=1)["params"],
@@ -82,10 +80,6 @@ def test_range_validation_rejects_bad_outer_and_inner_parameters():
         ("binarization", {"threshold": 256}),
         ("binarization", {"threshold": -1}),
         ("binarization", {"threshold": "128"}),
-        ("text_overlay", {"text": ""}),
-        ("text_overlay", {"text": "ok", "position": "top", "fontSize": 20, "color": "#ffffff", "opacity": 1}),
-        ("lut", {"preset": "sepia", "intensity": 1}),
-        ("lut", {"preset": "warm", "intensity": 2}),
     ]
     for tool, params in inner_invalids:
         invalids.append(range_tool(tool, params)["params"])
@@ -246,7 +240,7 @@ def test_invalid_range_parameters_rejected_without_output(sample_video, tmp_path
         range_tool("rotate", {"degrees": 90}),
         range_tool(start=-1, end=1),
         range_tool(start=2, end=1),
-        range_tool("text_overlay", {"text": ""}),
+        range_tool("text_overlay", {"text": "ok", "position": "top-left", "fontSize": 20, "color": "#ffffff", "opacity": 1}),
         range_tool("lut", {"preset": "sepia", "intensity": 1}),
     ]
     for tool in bad:
@@ -260,7 +254,7 @@ def test_range_effect_composes_with_other_effects_preview_and_extract_refusal(sa
     tools = [
         {"procedure": "trim", "params": {"start": 0.5, "end": 4}},
         {"procedure": "speed", "params": {"factor": 1.5}},
-        range_tool("lut", {"preset": "warm", "intensity": 0.5}, start=0.2, end=1.5),
+        range_tool("binarization", {"threshold": 128}, start=0.2, end=1.5),
         {"procedure": "text_overlay", "params": {
             "text": "EDIT", "position": "top-left", "fontSize": 32,
             "color": "#ffffff", "opacity": 1.0,
@@ -276,7 +270,7 @@ def test_range_effect_composes_with_other_effects_preview_and_extract_refusal(sa
     assert os.path.exists(preview)
 
     # An interval near the end is valid in the full render but preview only shows the first 3 s.
-    late = [range_tool("brightness", {"brightness": 1.5}, start=3.2, end=3.8)]
+    late = [range_tool("brightness", {"brightness": 1.5}, start=2.9, end=3.9)]
     late_full = str(tmp_path / "late.mp4")
     process_video(sample_video, late_full, late)
     late_preview = str(tmp_path / "late_pv.mp4")
@@ -286,7 +280,7 @@ def test_range_effect_composes_with_other_effects_preview_and_extract_refusal(sa
     # Two ranges evaluate independently.
     double = str(tmp_path / "double.mp4")
     process_video(sample_video, double, [
-        range_tool("binarization", {"threshold": 128}, start=0.5, end=1),
-        range_tool("brightness", {"brightness": 1.5}, start=2.5, end=3),
+        range_tool("binarization", {"threshold": 128}, start=0.5, end=1.5),
+        range_tool("brightness", {"brightness": 1.5}, start=2.5, end=3.5),
     ])
     assert os.path.exists(double)

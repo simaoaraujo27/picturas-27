@@ -145,6 +145,8 @@ services:
       VIDEO_FREE_MAX_SIZE_MB: 100
       VIDEO_PREMIUM_MAX_DURATION_S: 600
       VIDEO_PREMIUM_MAX_SIZE_MB: 1024
+      VIDEO_FREE_MAX_RANGE_S: 30
+      VIDEO_PREMIUM_MAX_RANGE_S: 300
     networks:
       - elk
     volumes:

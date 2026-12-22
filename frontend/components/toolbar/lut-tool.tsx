@@ -6,13 +6,14 @@ import { Label } from "../ui/label";
 import { Slider } from "../ui/slider";
 import { ToolbarButton } from "./toolbar-button";
 
-const DEFAULT_PRESET: LutPreset = "warm";
+const DEFAULT_PRESET: LutPreset = "sepia";
 const DEFAULT_INTENSITY = 0.5;
 
 const PRESETS: { value: LutPreset; label: string }[] = [
-  { value: "warm", label: "Warm" },
-  { value: "cool", label: "Cool" },
-  { value: "mono", label: "Monochrome" },
+  { value: "sepia", label: "Sepia" },
+  { value: "high_contrast", label: "High Contrast" },
+  { value: "black_white", label: "Black & White" },
+  { value: "cinematic", label: "Cinematic" },
 ];
 
 export default function LutTool({ disabled }: { disabled: boolean }) {

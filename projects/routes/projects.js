@@ -84,6 +84,11 @@ const httpsAgent = new https.Agent({
 
 const users_ms = "https://users:10001/";
 
+async function getCallerType(req) {
+  const resp = await axios.get(users_ms + `${getCallerId(req)}/type`, { httpsAgent });
+  return resp.data.type;
+}
+
 const enforcePresenceLimit = require("../middleware/enforcePresenceLimit");
 
 const advanced_tools = [
@@ -1089,7 +1094,15 @@ router.post("/:user/:project/preview/:img", checkSharePermission, requireEditPer
         return res.status(400).jsonp("No tools selected");
       }
 
-      const pipelineError = validatePipelineTools(project.tools);
+      let userType;
+      if ((project.tools || []).some((tool) => tool.procedure === "apply_range")) {
+        try {
+          userType = await getCallerType(req);
+        } catch (_) {
+          return res.status(401).jsonp("Error accessing users-ms");
+        }
+      }
+      const pipelineError = validatePipelineTools(project.tools, userType);
       if (pipelineError) return res.status(400).jsonp(pipelineError);
 
       const previewImg = project.imgs.filter((i) => i._id == req.params.img)[0];
@@ -1423,7 +1436,7 @@ router.post("/:user/:project/tool", checkSharePermission, requireEditPermission,
         .then(async (project) => {
           const tool = { procedure: req.body.procedure, params: req.body.params };
           const tools = insertPipelineTool(project.tools, tool);
-          const pipelineError = validatePipelineTools(tools);
+          const pipelineError = validatePipelineTools(tools, resp.data.type);
           if (pipelineError) return res.status(400).jsonp(pipelineError);
           project.tools = tools;
 
@@ -1543,7 +1556,15 @@ router.post("/:user/:project/process", checkSharePermission, requireEditPermissi
         return;
       }
 
-      const pipelineError = validatePipelineTools(project.tools);
+      let userType;
+      if ((project.tools || []).some((tool) => tool.procedure === "apply_range")) {
+        try {
+          userType = await getCallerType(req);
+        } catch (_) {
+          return res.status(401).jsonp("Error accessing users-ms");
+        }
+      }
+      const pipelineError = validatePipelineTools(project.tools, userType);
       if (pipelineError) return res.status(400).jsonp(pipelineError);
 
       // Video
@@ -1869,7 +1890,15 @@ router.put(
             _id: prev_tool._id,
           };
 
-          const pipelineError = validatePipelineTools(project.tools);
+          let userType;
+          if (project.tools.some((tool) => tool.procedure === "apply_range")) {
+            try {
+              userType = await getCallerType(req);
+            } catch (_) {
+              return res.status(401).jsonp("Error accessing users-ms");
+            }
+          }
+          const pipelineError = validatePipelineTools(project.tools, userType);
           if (pipelineError) return res.status(400).jsonp(pipelineError);
 
           const updated = await Project.updateIfVersion(

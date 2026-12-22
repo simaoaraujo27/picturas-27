@@ -111,10 +111,8 @@ test.describe("Apply to range", () => {
       "Contrast",
       "Saturation",
       "Binarization",
-      "Text overlay",
-      "Color LUT",
     ]);
-    await expect(page.locator("#range-tool option")).toHaveCount(6);
+    await expect(page.locator("#range-tool option")).toHaveCount(4);
 
     for (const tool of ["brightness", "contrast", "saturation"]) {
       await page.locator("#range-tool").selectOption(tool);
@@ -124,18 +122,6 @@ test.describe("Apply to range", () => {
     await page.locator("#range-tool").selectOption("binarization");
     await expect(page.locator("#range-threshold")).toHaveValue("128");
     await expect(page.getByRole("slider")).toHaveCount(0);
-    await page.locator("#range-tool").selectOption("text_overlay");
-    await expect(page.locator("#range-text")).toBeVisible();
-    await expect(page.locator("#range-position")).toBeVisible();
-    await expect(page.locator("#range-font-size")).toBeVisible();
-    await expect(page.locator("#range-color")).toBeVisible();
-    await expect(page.getByRole("slider")).toHaveCount(1);
-    await page.locator("#range-tool").selectOption("lut");
-    await expect(page.locator("#range-lut-preset")).toBeVisible();
-    await expect(page.locator("#range-lut-intensity")).toHaveCount(1);
-    await expect(page.getByRole("slider")).toHaveCount(1);
-
-    await page.locator("#range-tool").selectOption("binarization");
     await page.locator("#range-threshold").fill("128");
     await page.locator("#range-start").fill("1");
     await page.locator("#range-end").fill("2.5");
@@ -183,82 +169,6 @@ test.describe("Apply to range", () => {
     }
   });
 
-  test("supports LUT and text overlay as inner range tools", async ({ app, page }) => {
-    const session = await app.registerUser();
-    const project = await app.createProject(session, "Range inner tools E2E", ["video"]);
-    await app.openProject(session, project);
-    const originalVideo = await app.download(project.imgs[0].url);
-
-    await app.openTool("Apply to range");
-    await page.locator("#range-tool").selectOption("lut");
-    await page.locator("#range-lut-preset").selectOption("cool");
-    await app.setSlider(1, { min: 0, max: 1, step: 0.05 });
-    await page.locator("#range-start").fill("1");
-    await page.locator("#range-end").fill("2.5");
-
-    const lutPreview = await app.preview();
-    expect(lutPreview.isVideo).toBe(true);
-    const lutVideo = await app.download(lutPreview.url);
-    const lutInside = extractVideoFrame(lutVideo, 1.5);
-    const lutStats = diffImages(extractVideoFrame(originalVideo, 1.5), lutInside);
-    expect(lutStats.meanDelta[0]).toBeLessThan(-10);
-    expect(lutStats.meanDelta[2]).toBeGreaterThan(10);
-    expect(
-      diffImages(extractVideoFrame(originalVideo, 0.3), extractVideoFrame(lutVideo, 0.3))
-        .meanAbs,
-    ).toBeLessThan(8);
-    await app.closePreview();
-
-    await app.openTool("Apply to range");
-    await page.locator("#range-tool").selectOption("text_overlay");
-    await page.locator("#range-text").fill("RANGE");
-    await page.locator("#range-position").selectOption("top-left");
-    await page.locator("#range-font-size").fill("36");
-    await page.locator("#range-start").fill("1");
-    await page.locator("#range-end").fill("2.5");
-
-    const textPreview = await app.preview();
-    expect(textPreview.isVideo).toBe(true);
-    const textVideo = await app.download(textPreview.url);
-    const sourceInside = extractVideoFrame(originalVideo, 1.5);
-    const textInside = extractVideoFrame(textVideo, 1.5);
-    const topLeft = diffImages(sourceInside, textInside, {
-      x: 0,
-      y: 0,
-      width: 0.65,
-      height: 0.45,
-    });
-    expect(topLeft.changedPixels).toBeGreaterThan(20);
-    expect(
-      diffImages(
-        extractVideoFrame(originalVideo, 0.3),
-        extractVideoFrame(textVideo, 0.3),
-        { x: 0, y: 0, width: 0.65, height: 0.45 },
-      ).changedRatio,
-    ).toBeLessThan(topLeft.changedRatio / 2);
-    await app.closePreview();
-
-    await app.openTool("Apply to range");
-    await app.saveTool("apply_range");
-    await expect
-      .poll(async () => {
-        const stored = await app.getProject(session, project._id);
-        return stored.tools.find((tool) => tool.procedure === "apply_range")?.params;
-      })
-      .toMatchObject({
-        tool: "text_overlay",
-        toolParams: {
-          text: "RANGE",
-          position: "top-left",
-          fontSize: 36,
-          color: "#ffffff",
-          opacity: 1,
-        },
-        start: 1,
-        end: 2.5,
-      });
-  });
-
   test("validates range inputs in the UI/API and hides the tool for image-only projects", async ({
     app,
     page,
@@ -286,6 +196,16 @@ test.describe("Apply to range", () => {
     await expect(save).toBeDisabled();
 
     await page.locator("#range-start").fill("0");
+    await page.locator("#range-end").fill("0.5");
+    await expect(page.getByText("Range must be at least 1 second.")).toBeVisible();
+    await expect(save).toBeDisabled();
+
+    await page.locator("#range-start").fill("0.05");
+    await page.locator("#range-end").fill("1.05");
+    await expect(page.getByText("Times must use 0.1 s resolution.")).toBeVisible();
+    await expect(save).toBeDisabled();
+
+    await page.locator("#range-start").fill("0");
     await page.locator("#range-end").fill("1");
     await expect(save).toBeEnabled();
     await expect(preview).toBeEnabled();
@@ -299,12 +219,6 @@ test.describe("Apply to range", () => {
     await page.locator("#range-threshold").fill("128");
     await expect(save).toBeEnabled();
 
-    await page.locator("#range-tool").selectOption("text_overlay");
-    await page.locator("#range-text").fill("");
-    await expect(page.getByText("Enter some text to overlay.")).toBeVisible();
-    await expect(save).toBeDisabled();
-    await page.locator("#range-text").fill("ok");
-    await expect(save).toBeEnabled();
     await app.closeToolMenu();
 
     const invalid = [
@@ -319,15 +233,17 @@ test.describe("Apply to range", () => {
       { tool: "binarization", toolParams: { threshold: 256 }, start: 0, end: 1 },
       {
         tool: "text_overlay",
-        toolParams: { text: "", position: "top-left", fontSize: 20, color: "#ffffff", opacity: 1 },
+        toolParams: { text: "Hi", position: "top-left", fontSize: 20, color: "#ffffff", opacity: 1 },
         start: 0,
         end: 1,
       },
       { tool: "lut", toolParams: { preset: "sepia", intensity: 1 }, start: 0, end: 1 },
-      { tool: "lut", toolParams: { preset: "warm", intensity: 2 }, start: 0, end: 1 },
       { tool: "brightness", toolParams: { brightness: 1 }, start: -1, end: 1 },
       { tool: "brightness", toolParams: { brightness: 1 }, start: 1, end: 1 },
       { tool: "brightness", toolParams: { brightness: 1 }, start: 2, end: 1 },
+      { tool: "brightness", toolParams: { brightness: 1 }, start: 0, end: 0.5 },
+      { tool: "brightness", toolParams: { brightness: 1 }, start: 0.05, end: 1.05 },
+      { tool: "brightness", toolParams: { brightness: 1 }, start: 0, end: 30.1 },
       { tool: "brightness", toolParams: { brightness: 1 }, start: "0", end: 1 },
       { tool: "brightness", toolParams: { brightness: 1 }, start: true, end: 1 },
       { tool: "brightness", toolParams: { brightness: 1 }, start: 0 },
@@ -345,8 +261,8 @@ test.describe("Apply to range", () => {
     const valid = await app.addToolRaw(session, videoProject._id, "apply_range", {
       tool: "brightness",
       toolParams: { brightness: 0 },
-      start: 0,
-      end: 0.01,
+      start: 2.5,
+      end: 7.2,
     });
     expect(valid.status(), await valid.text()).toBe(201);
     const stored = await app.getProject(session, videoProject._id);
@@ -354,8 +270,8 @@ test.describe("Apply to range", () => {
     expect(stored.tools[0].params).toEqual({
       tool: "brightness",
       toolParams: { brightness: 0 },
-      start: 0,
-      end: 0.01,
+      start: 2.5,
+      end: 7.2,
     });
   });
 });

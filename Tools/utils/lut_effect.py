@@ -1,8 +1,9 @@
 """3D colour LUTs shared by the image microservice and the video worker.
 
 Presets are standard .cube files bundled in Tools/utils/luts. The parser only
-accepts 3D LUTs with bounded size and normalised RGB data; interpolation is
-trilinear with an optional blend intensity between the original and full LUT.
+accepts 3D LUTs on the required 17/33/65 grids with normalised RGB data;
+interpolation is trilinear with an optional blend intensity between the
+original and full LUT.
 """
 import math
 import os
@@ -12,10 +13,9 @@ from functools import lru_cache
 import numpy as np
 from PIL import Image, ImageFilter
 
-PRESETS = ("warm", "cool", "mono")
-MIN_LUT_SIZE = 2
-MAX_LUT_SIZE = 65
-MAX_LUT_BYTES = 2 * 1024 * 1024
+PRESETS = ("sepia", "high_contrast", "black_white", "cinematic")
+ALLOWED_LUT_SIZES = (17, 33, 65)
+MAX_LUT_BYTES = 16 * 1024 * 1024
 LUT_DIR = os.path.join(os.path.dirname(__file__), "luts")
 PRESET_PATHS = {name: os.path.join(LUT_DIR, f"{name}.cube") for name in PRESETS}
 _SIZE_RE = re.compile(r"^[0-9]+$")
@@ -66,10 +66,9 @@ def parse_cube(content):
             if len(parts) != 2 or not _SIZE_RE.match(parts[1]):
                 raise InvalidLut("LUT_3D_SIZE must be an integer")
             size = int(parts[1])
-            if not MIN_LUT_SIZE <= size <= MAX_LUT_SIZE:
-                raise InvalidLut(
-                    f"LUT size must be between {MIN_LUT_SIZE} and {MAX_LUT_SIZE}"
-                )
+            if size not in ALLOWED_LUT_SIZES:
+                allowed = ", ".join(str(value) for value in ALLOWED_LUT_SIZES)
+                raise InvalidLut(f"LUT_3D_SIZE must be one of: {allowed}")
             continue
 
         if len(parts) != 3:

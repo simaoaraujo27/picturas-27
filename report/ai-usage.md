@@ -35,12 +35,14 @@ responsável por todo o código, decisões e texto entregues.
      de imagem `text_overlay_tool`, fila, efeito no `video_tool`, validação no
      orquestrador, UI e testes.
    - `lut`: parser `.cube` 3D com numpy, interpolação trilinear com Pillow
-     (`Color3DLUT`), três presets incluídos (`warm`, `cool`, `mono`),
+     (`Color3DLUT`), quatro presets incluídos (`sepia`, `high_contrast`,
+     `black_white`, `cinematic`), validação de grelhas 17³/33³/65³,
      microserviço `lut_tool`, fila, efeito de vídeo, validação, UI e testes.
-   - `apply_range`: efeito composto de vídeo, lista restrita de efeitos
-     internos, validação de `tool`/`toolParams`/`start`/`end`, conversão de
-     tempo relativa ao ponto do pipeline, integração no preview e nos estágios
-     de legendas, UI e testes.
+   - `apply_range`: efeito composto de vídeo, lista restrita de quatro efeitos
+     internos (`brightness`, `contrast`, `saturation`, `binarization`), validação
+     de `tool`/`toolParams`/`start`/`end` (resolução 0,1 s, mínimo 1 s e teto por
+     plano), conversão de tempo relativa ao ponto do pipeline, integração no
+     preview e nos estágios de legendas, UI e testes.
 3. Escrita e correção de testes Python (`pytest`) e Node (`node --test`),
    validação TypeScript, rebuild/smoke tests com Docker Compose e atualização
    de `README.md`, `AGENTS.md` e `AUTHORS.md`.
@@ -67,23 +69,29 @@ responsável por todo o código, decisões e texto entregues.
 ## Validação efetuada
 
 - `Tools/video/.venv/bin/python -m pytest -q Tools/video/tests`:
-  **123 passed** (1 warning de deprecação do Pillow em teste existente).
+  **124 passed** (1 warning de deprecação do Pillow em teste existente).
 - `cd projects && node --test tests`: **23 pass**.
 - `cd e2e && npm test` (Playwright, stack viva, `ffmpeg`/`ffprobe` no host):
-  **12 passed** (`text-overlay`, `lut`, `apply-range` e `ux`).
+  **11 passed** (`text-overlay`, `lut`, `apply-range` e `ux`).
 - `tsc --noEmit` no frontend: sem erros.
-- `docker compose up -d --build video_tool projects frontend` e
+- `docker compose up -d --build video_tool lut_tool projects frontend` e
   `docker compose restart nginx`: imagens e arranque OK; `https://localhost:8080/`
   respondeu `200`.
 - Smoke tests em contentores: importação e execução de `process_video` com
   `apply_range` (`duration=3.0`, 30 frames), validação de `apply_range` no
   `projects`, e verificação anterior dos presets LUT no contentor `lut_tool`
-  (por exemplo, cinzento `(128,128,128)` com `warm` → `(150,128,106)`).
+  (cinzento `(128,128,128)` com `sepia` → `(173,154,120)`; grelhas fora de
+  17³/33³/65³ rejeitadas).
 - Correções após testes manuais: LUT passou a usar `Color3DLUT` (preview
   de vídeo de ~60 s para ~5 s e Apply de ~220 s para ~14 s no sample 720p),
-  presets `warm`/`cool` reforçados, UI de ferramentas alargada, dicas em
-  hover na toolbar, thumbs de vídeo no grid, defaults de LUT/texto/intervalo
-  utilizáveis e timeout de preview ajustado para vídeo.
+  presets `sepia`/`high_contrast`/`black_white`/`cinematic` alinhados com a
+  galeria da origem, UI de ferramentas alargada, dicas em hover na toolbar,
+  thumbs de vídeo no grid, defaults de LUT/texto/intervalo utilizáveis e timeout
+  de preview ajustado para vídeo.
+- Revisão final contra os relatórios da Fase 1: alinhamento das grelhas LUT
+  (17³/33³/65³) e da galeria de presets, restrição do `apply_range` às quatro
+  ferramentas internas da origem e validação de resolução/mínimo/teto por plano;
+  testes Python, Node e Playwright e documentos atualizados.
 - Revisão de `git diff --check`, sintaxe Python/Node e preservação de CRLF nos
   ficheiros existentes que o usam.
 

@@ -81,19 +81,21 @@ contentores e testes end-to-end.
    blocos de texto com tempo e faixa _soft-sub_ ficaram de fora (ver rastreabilidade).],
   [Integrada, testada e documentada],
   [Tratamento de cor com LUTs], [PL3-G7 / `UC-VID-005`],
-  [Âmbito mínimo revisto: presets `.cube` incluídos no repositório e intensidade 0–1. Parser 3D
-   comum e interpolação trilinear com `PIL.ImageFilter.Color3DLUT` em `Tools/utils/lut_effect.py`;
-   três presets `warm`, `cool`, `mono`; microserviço `lut_tool` e fila `lut_queue`; efeito no
-   worker de vídeo; validação; UI e testes. Importação de `.cube` pelo utilizador (Premium na
-   origem) ficou de fora.],
+  [Âmbito mínimo revisto: presets `.cube` incluídos no repositório e intensidade 0–1 (UI em
+   0–100%). Parser 3D comum com grelhas 17³/33³/65³ (limite 16 MiB) e interpolação trilinear com
+   `PIL.ImageFilter.Color3DLUT` em `Tools/utils/lut_effect.py`; quatro presets `sepia`,
+   `high_contrast`, `black_white`, `cinematic`; microserviço `lut_tool` e fila `lut_queue`; efeito
+   no worker de vídeo; validação; UI e testes. Importação de `.cube` pelo utilizador (Premium na
+   origem) e preview acelerado por GPU ficaram de fora.],
   [Integrada, testada e documentada],
   [Aplicar ferramenta a um intervalo do vídeo], [PL3-G6 / `UC-VID-001`],
-  [Efeito composto `apply_range` com lista fechada de efeitos de fotograma internos
-   (brilho, contraste, saturação, binarização, texto e LUT), `start`/`end` e semântica temporal
-   relativa ao ponto do pipeline. Executado no worker único de vídeo; validação no orquestrador
-   e no worker; integração com trim, speed, preview e legendas; UI e testes. A origem permitia
-   quatro ferramentas e limitava a duração do intervalo por perfil; o PictuRAS usa o pipeline
-   existente e os limites de duração do vídeo.],
+  [Efeito composto `apply_range` com lista fechada de quatro efeitos de fotograma internos
+   (brilho, contraste, saturação, binarização), `start`/`end` com resolução de 0,1 s, mínimo de
+   1 s e teto por perfil (30 s free / 300 s premium), e semântica temporal relativa ao ponto do
+   pipeline. Executado no worker único de vídeo; validação no orquestrador e no worker;
+   integração com trim, speed, preview e legendas; UI e testes. O preenchimento automático do
+   vídeo integral quando `start`/`end` são omitidos (Should) ficou de fora; o PictuRAS usa o
+   pipeline existente e valida a duração contra o vídeo nesse ponto no worker.],
   [Integrada, testada e documentada]
 )
 
@@ -131,16 +133,20 @@ novos usam `UC-F3-nn` e `REQ-F3-{FUNC}-nnn`.
   fotograma de vídeo. Exceções: texto vazio/longo/caracteres de controlo, âncora inválida,
   tamanho/cor/opacidade fora dos limites ou fonte em falta são rejeitados sem output parcial.
 - *UC-F3-02 — Aplicar um LUT de cor a imagens e vídeos.* O utilizador escolhe um preset
-  (`warm`, `cool` ou `mono`) e uma intensidade 0–1; a imagem ou cada fotograma é transformado por
-  interpolação trilinear e mistura linear com o original. Exceções: preset desconhecido,
-  intensidade fora de 0–1, `.cube` inválido/oversized/fora de gama são rejeitados antes de
+  (`sepia`, `high_contrast`, `black_white` ou `cinematic`) e uma intensidade 0–1 (mostrada como
+  0–100% na UI); a imagem ou cada fotograma é transformado por interpolação trilinear e mistura
+  linear com o original. Exceções: preset desconhecido, intensidade fora de 0–1, `.cube` inválido
+  (incluindo grelha diferente de 17³/33³/65³), oversized ou fora de gama são rejeitados antes de
   escrever output.
-- *UC-F3-03 — Aplicar uma ferramenta a um intervalo de vídeo.* O utilizador escolhe uma
-  ferramenta interna permitida, os seus parâmetros e um intervalo `[start, end)`. Só os
-  fotogramas cujo tempo, no ponto do pipeline, satisfaz `start <= t < end` recebem o efeito.
-  Tamanhos relativos a trim/speed anteriores; o fim é validado contra a duração nesse ponto do
-  pipeline. Exceções: ferramenta não permitida, parâmetros internos inválidos, `start` negativo,
-  `end <= start` ou intervalo fora da duração são rejeitados sem output parcial.
+- *UC-F3-03 — Aplicar uma ferramenta a um intervalo de vídeo.* O utilizador escolhe uma das
+  quatro ferramentas internas permitidas (`brightness`, `contrast`, `saturation`, `binarization`),
+  os seus parâmetros e um intervalo `[start, end)` com resolução de 0,1 s, duração mínima de 1 s
+  e dentro do teto do perfil (30 s free / 300 s premium). Só os fotogramas cujo tempo, no ponto
+  do pipeline, satisfaz `start <= t < end` recebem o efeito. Tempos relativos a trim/speed
+  anteriores; o fim é validado contra a duração nesse ponto do pipeline no worker. Exceções:
+  ferramenta não permitida, parâmetros internos inválidos, `start` negativo, `end <= start`,
+  intervalo inferior a 1 s, resolução diferente de 0,1 s, teto excedido ou intervalo fora da
+  duração são rejeitados sem output parcial.
 
 == Rastreabilidade face aos requisitos de origem
 
@@ -173,27 +179,34 @@ Os requisitos dos relatórios da Fase 1 foram classificados em *reutilizado* (re
   [PL3-G7 \ `REQ-VID-COL-002`], [Adiado],
    [Importação de `.cube` pelo utilizador (Premium na origem) não existe; apenas os presets
    incluídos no repositório são oferecidos.],
-  [PL3-G7 \ `REQ-VID-COL-007`], [Adaptado],
-   [Galeria reduzida a três presets `warm`, `cool` e `mono` com intensidade 0–1 (equivalente a
-   0–100%).],
+  [PL3-G7 \ `REQ-VID-COL-007`], [Reutilizado],
+   [Galeria com os quatro presets `sepia` (Sépia), `high_contrast` (Alto Contraste),
+   `black_white` (Preto & Branco) e `cinematic` (Cinematográfico), com intensidade 0–1 na API e
+   0–100% na UI.],
   [PL3-G7 \ `REQ-VID-COL-008`], [Adiado],
    [Brilho, contraste e saturação já existem como ferramentas próprias; gama ficou de fora.],
   [PL3-G7 \ `REQ-VID-COL-009`], [Adaptado],
-   [Validação de `.cube` mantida e alargada a qualquer grelha 3D 2–65 (inclui 17³/33³/65³), gama
-   0–1, UTF-8 e limite de 2 MiB.],
+   [Grelha restrita a 17³/33³/65³; cabeçalho 3D, gama 0–1, UTF-8 e limite de 16 MiB para
+   acomodar 65³.],
   [PL3-G7 \ `REQ-VID-COL-010`], [Reutilizado],
    [O filtro é aplicado a todos os fotogramas do vídeo.],
-  [PL3-G6 \ `REQ-VID-APLIC-001..004`], [Adaptado],
-   [Lista de ferramentas internas alargada de quatro (brilho, contraste, saturação binarização)
-   para seis, acrescentando `text_overlay` e `lut`; o pipeline ordenado do PictuRAS permite várias
-   ferramentas no mesmo projeto em vez de uma por pedido.],
-  [PL3-G6 \ `REQ-VID-APLIC-005..007`], [Adaptado],
-   [`start`/`end` são obrigatórios, finitos e satisfazem `0 <= start < end`, validados contra a
-   duração no ponto do pipeline; não se impõe resolução de 0,1 s, duração mínima de 1 s nem
-   preenchimento automático do vídeo integral.],
-  [PL3-G6 \ `REQ-VID-APLIC-008`], [Adiado],
-   [Não há teto próprio de duração do intervalo por perfil; o limite efetivo é a duração do
-   vídeo (`VIDEO_FREE_*`/`VIDEO_PREMIUM_*`).],
+  [PL3-G6 \ `REQ-VID-APLIC-001..004`], [Reutilizado],
+   [Lista fechada às quatro ferramentas internas da origem (brilho, contraste, saturação,
+   binarização), com os mesmos parâmetros das ferramentas de imagem; o pipeline ordenado do
+   PictuRAS permite várias ferramentas no mesmo projeto em vez de uma por pedido.],
+  [PL3-G6 \ `REQ-VID-APLIC-005`], [Reutilizado],
+   [`start`/`end` em segundos com resolução de 0,1 s validada na UI, em `projects` e no worker.],
+  [PL3-G6 \ `REQ-VID-APLIC-006`], [Adiado],
+   [Should: `start`/`end` são obrigatórios; omiti-los não assume o vídeo integral (a UI começa
+   em 0–1 s e o utilizador indica o intervalo).],
+  [PL3-G6 \ `REQ-VID-APLIC-007`], [Adaptado],
+   [`start >= end`, resolução inválida e intervalo < 1 s são rejeitados em `projects` antes de
+   criar tarefa; o fim além da duração no ponto do pipeline é rejeitado no worker contra a
+   duração real sem criar output parcial.],
+  [PL3-G6 \ `REQ-VID-APLIC-008`], [Reutilizado],
+   [Teto por perfil: 30 s (free) / 300 s (premium), configurável por
+   `VIDEO_FREE_MAX_RANGE_S`/`VIDEO_PREMIUM_MAX_RANGE_S` e validado em `projects` através de
+   `validatePipelineTools(tools, userType)`.],
   [PL3-G6 \ `REQ-VID-APLIC-009..013`], [Reutilizado],
    [Regras existentes de perfis, autoria e quota aplicam-se sem alterações: anónimos não
    processam vídeo e cada efeito por vídeo conta uma operação.]
@@ -221,12 +234,14 @@ Os requisitos dos relatórios da Fase 1 foram classificados em *reutilizado* (re
   [REQ-F3-TEXT-003], [Integração no pipeline, lote, quota, preview e cache; aplica-se a imagem e
    vídeo, uma operação por efeito/vídeo.], [Testes Node de `imageTools`/`videoPipeline`/`videoOps`
    e chaves de cache; preview com trim/speed; ordem do pipeline respeitada.],
-  [REQ-F3-LUT-001], [Parser `.cube` 3D apenas: `LUT_3D_SIZE` inteiro 2–65, ficheiro até 2 MiB,
-   exatamente `size³` linhas RGB, valores finitos em 0–1, UTF-8; erros explícitos.],
-   [Testes de ficheiros válidos, malformados, oversized, encoding inválido, gama inválida e
-   contagem de linhas; todos rejeitados com `InvalidLut`.],
-  [REQ-F3-LUT-002], [Presets `warm`, `cool`, `mono` empacotados; interpolação trilinear correta
-   (eixo vermelho mais rápido no `.cube`) e intensidade 0–1 com 0 = no-op e 1 = LUT completo.],
+  [REQ-F3-LUT-001], [Parser `.cube` 3D apenas: `LUT_3D_SIZE` em {17, 33, 65}, ficheiro até
+   16 MiB, exatamente `size³` linhas RGB, valores finitos em 0–1, UTF-8; erros explícitos.],
+   [Testes de ficheiros válidos nas três grelhas, malformados, grelhas rejeitadas (2, 16, 18,
+   66), oversized, encoding inválido, gama inválida e contagem de linhas; todos rejeitados com
+   `InvalidLut`.],
+  [REQ-F3-LUT-002], [Presets `sepia`, `high_contrast`, `black_white`, `cinematic` empacotados;
+   interpolação trilinear correta (eixo vermelho mais rápido no `.cube`) e intensidade 0–1 com
+   0 = no-op e 1 = LUT completo.],
    [Testes comparam cores conhecidas, identidade, limites preto/branco, mistura linear a 0.5 e
    validação de presets/intensidade nos limites e fora deles.],
   [REQ-F3-LUT-003], [Integração imagem/vídeo, pipeline, lote, quota e preview/cache consistentes
@@ -234,14 +249,15 @@ Os requisitos dos relatórios da Fase 1 foram classificados em *reutilizado* (re
    [Testes de vídeo processado, composição com outras ferramentas/trim/speed/preview, validação
    Node e smoke test do microserviço; erros sem output parcial.],
   [REQ-F3-INTERVAL-001], [Ferramenta interna restrita a efeitos de fotograma: `brightness`,
-   `contrast`, `saturation`, `binarization`, `text_overlay`, `lut`; validar também os parâmetros
-   internos com os mesmos limites das ferramentas normais.],
-   [Testes Python e Node aceitam os seis tipos e rejeitam ferramentas/valores inválidos,
+   `contrast`, `saturation`, `binarization`; validar também os parâmetros internos com os mesmos
+   limites das ferramentas normais; `text_overlay`, `lut` e outros são rejeitados.],
+   [Testes Python (14) e Node aceitam os quatro tipos e rejeitam ferramentas/valores inválidos,
    tipos errados, `NaN`/infinito e campos em falta.],
-  [REQ-F3-INTERVAL-002], [`start`/`end` finitos, `0 <= start < end`, `end` dentro da duração do
-   vídeo no ponto do pipeline; `start` inclusive, `end` exclusivo.],
-   [Testes de fronteira em frames (0.99, 1.0, 2.0), validação contra duração original/após trim
-   ou speed, e rejeição sem output.],
+  [REQ-F3-INTERVAL-002], [`start`/`end` finitos, resolução de 0,1 s, `0 <= start < end`,
+   duração mínima de 1 s, teto de 30 s/300 s por perfil em `projects` e `end` dentro da duração
+   do vídeo no ponto do pipeline; `start` inclusive, `end` exclusivo.],
+   [Testes de fronteira em frames (0.99, 1.0, 2.0), resolução/mínimo/teto na validação Node,
+   validação contra duração original/após trim ou speed, e rejeição sem output.],
   [REQ-F3-INTERVAL-003], [Tempos relativos aos trims/speeds anteriores; preview coerente com os
    primeiros 3 s; interação com estágios de legendas e extração de fotogramas (terminal).],
    [Testes reais de vídeo com trim/speed antes/depois, preview após legendas com intervalo
@@ -301,21 +317,25 @@ Os requisitos dos relatórios da Fase 1 foram classificados em *reutilizado* (re
    e causaria múltiplas descodificações/codificações). Consequência: o worker ganha efeitos e
    validação, mantendo uma única passagem de decode/encode.],
   [DA-03], [*LUTs 3D `.cube` incluídos, sem upload arbitrário.* Parser restrito a 3D,
-   `2 <= size <= 65`, 2 MiB, dados em gama, interpolação trilinear com Pillow `Color3DLUT`; UI oferece apenas
-   presets conhecidos. Requisitos: REQ-F3-LUT-001, REQ-F3-LUT-002.],
+   grelhas 17³/33³/65³, limite 16 MiB, dados em gama, interpolação trilinear com Pillow
+   `Color3DLUT`; UI oferece os quatro presets conhecidos. Requisitos: REQ-F3-LUT-001,
+   REQ-F3-LUT-002.],
    [Alternativa rejeitada: LUTs 1D ou upload de ficheiros pelo utilizador (mais superfície de
-   ataque/DoS e UI/armazenamento extra). Consequência: catálogo fixo de 3 presets é suficiente
-   para o âmbito mínimo e seguro; extensível no futuro.],
-  [DA-04], [*`apply_range` como ferramenta composta dentro do worker.* Whitelist de efeitos
-   internos, validação dos parâmetros e cálculo por frame do tempo no ponto do pipeline
-   (`resolve_range_contexts`); o efeito interno só corre dentro de `[start,end)`. Requisitos:
-   REQ-F3-INTERVAL-001/002/003.],
+   ataque/DoS e UI/armazenamento extra). Consequência: catálogo fixo de quatro presets cobre a
+   galeria da origem e mantém o âmbito mínimo e seguro; extensível no futuro.],
+  [DA-04], [*`apply_range` como ferramenta composta dentro do worker.* Whitelist das quatro
+   ferramentas internas, validação de resolução (0,1 s), duração mínima (1 s), teto por perfil
+   (30 s/300 s) e cálculo por frame do tempo no ponto do pipeline (`resolve_range_contexts`); o
+   efeito interno só corre dentro de `[start,end)`. Requisitos: REQ-F3-INTERVAL-001/002/003 e
+   REQ-VID-APLIC-005/008.],
    [Alternativa rejeitada: novo microserviço de vídeo ou corte/edição em segmentos (perda de
    qualidade/áudio, complexidade e múltiplas mensagens). Consequência: o worker precisa de
    contexto temporal e o preview com legendas tem de preservar o último estágio temporal.],
   [DA-05], [*Validação em duas fronteiras.* `projects` valida antes de guardar/preview/processar
-   (evita dispatch inválido e contorna o pitfall de erros das ferramentas de imagem); o worker
-   valida novamente e valida a duração real do vídeo. Requisitos: REQ-F3-{TEXT,LUT,INTERVAL}-001/002 e NFR-001.],
+   (incluindo o teto de intervalo por perfil, obtendo o tipo do utilizador em `users`) e contorna
+   o pitfall de erros das ferramentas de imagem; o worker valida novamente e valida a duração
+   real do vídeo no ponto do pipeline. Requisitos:
+   REQ-F3-{TEXT,LUT,INTERVAL}-001/002, REQ-VID-APLIC-007/008 e NFR-001.],
    [Alternativa rejeitada: confiar apenas no cliente/UI ou apenas no worker. Consequência:
    lógica de limites pequena duplicada em JS e Python; testes de contrato em ambos os lados.],
   [DA-06], [*Preview e cache coerentes.* Mantém-se o preview dos primeiros
@@ -327,8 +347,9 @@ Os requisitos dos relatórios da Fase 1 foram classificados em *reutilizado* (re
    comportamento documentado e testado.],
   [DA-07], [*Deploy e configuração explícitos.* `text_overlay_tool` e `lut_tool` adicionados ao
    `docker-compose.yaml` com dependência RabbitMQ saudável e volume `image_data`; filas
-   declaradas em `definitions.json`; fonte DejaVu e presets versionados. Requisitos:
-   REQ-F3-TEXT-003, REQ-F3-LUT-003.],
+   declaradas em `definitions.json`; fonte DejaVu e quatro presets `.cube` versionados; tetos de
+   intervalo por perfil em `VIDEO_FREE_MAX_RANGE_S`/`VIDEO_PREMIUM_MAX_RANGE_S`. Requisitos:
+   REQ-F3-TEXT-003, REQ-F3-LUT-003, REQ-VID-APLIC-008.],
    [Alternativa rejeitada: instalar fontes/LUTs em tempo de execução a partir da rede. Consequência:
    builds reproduzíveis e offline; atualizar presets exige novo build/commit, aceitável no
    âmbito.]
@@ -389,16 +410,17 @@ Os requisitos dos relatórios da Fase 1 foram classificados em *reutilizado* (re
 
 - `docker-compose.yaml` ganhou `text_overlay_tool` e `lut_tool` (build `Tools/`, dependência
   RabbitMQ saudável, volume `image_data`); o `video_tool` existente foi atualizado e o
-  `projects` e `frontend` reconstruídos. Não foram introduzidas novas variáveis de ambiente nem
-  segredos.
+  `projects` e `frontend` reconstruídos. Acrescentaram-se as variáveis
+  `VIDEO_FREE_MAX_RANGE_S=30` e `VIDEO_PREMIUM_MAX_RANGE_S=300` em `projects`; nenhum segredo
+  novo.
 - `rabbitMQ/definitions.json` declara as novas filas duráveis `text_overlay_queue` e
   `lut_queue` e bindings no exchange `picturas`; `Tools/utils/tool_msg.py` e
   `projects/utils/project_msg.js` mapeiam os nomes das ferramentas para as filas. O worker de
   vídeo continua a consumir `video_queue`.
 - Dependências: `pillow`, `pika` e `pytz` nos microserviços novos; `numpy==2.2.6` adicionado a
   `Tools/lut/requirements.txt`, `Tools/video/requirements.txt` e `requirements-dev.txt`. A fonte
-  DejaVu Sans e a sua licença estão em `Tools/utils/fonts/`; os três `.cube` estão em
-  `Tools/utils/luts/`.
+  DejaVu Sans e a sua licença estão em `Tools/utils/fonts/`; os quatro `.cube` (`sepia`,
+  `high_contrast`, `black_white`, `cinematic`) estão em `Tools/utils/luts/`.
 - Observabilidade: mantêm-se os logs existentes do orquestrador (`[T-03][PREVIEW]`) e do worker
   (`[video] msg=... tools=...`, resultado/tempo/frames); eventos de progresso usam `ws_queue`.
   Não foram adicionadas métricas dedicadas.
@@ -427,10 +449,10 @@ extensões naturais futuras.
 - *Tarefas apoiadas:* criação das skills; scaffold e implementação dos renderers partilhados,
   microserviços, filas, validações, integração no worker/orquestrador/frontend; escrita e
   correção de testes; rebuild/smoke tests Docker; documentação e preparação do relatório.
-- *Validação feita:* execução das suites no host (123 testes Python, 23 Node, 12 end-to-end
-  Playwright), `tsc --noEmit`, build dos contentores `video_tool`, `projects` e `frontend`,
-  `docker compose restart nginx`, HTTP 200 em `https://localhost:8080/` e smoke tests de
-  processamento/validação em contentores. O agente também verificou `git diff --check`, sintaxe
+- *Validação feita:* execução das suites no host (124 testes Python, 23 Node, 11 end-to-end
+  Playwright), `tsc --noEmit`, build dos contentores `video_tool`, `lut_tool`, `projects` e
+  `frontend`, `docker compose restart nginx`, HTTP 200 em `https://localhost:8080/` e smoke tests
+  de processamento/validação em contentores. O agente também verificou `git diff --check`, sintaxe
   e preservação de CRLF.
 - *Evidência:* commits `2be5f84`, `aa0d2a2`, `1a1594f`, `06e0a8b`, `6dd0555`, `2d02964`,
   `f522e72` e `0986dcf`; skills e instruções no repositório; testes automáticos e
@@ -467,21 +489,21 @@ extensões naturais futuras.
   inset: 4.5pt,
   align: left + top,
   table.header([*Suite / verificação*], [*Ficheiro*], [*Resultado*], [*Notas*]),
-  [Testes Python do worker], [`Tools/video/tests`], [*123 passed*], [1 warning de deprecação do Pillow em teste existente],
+  [Testes Python do worker], [`Tools/video/tests`], [*124 passed*], [1 warning de deprecação do Pillow em teste existente],
   [Testes Node do orquestrador], [`projects/tests`], [*23 pass*], [Inclui 15 testes novos das 3 funcionalidades],
-  [End-to-end Playwright], [`e2e/tests`], [*12 passed*], [Stack viva; texto, LUT, intervalo e UX],
+  [End-to-end Playwright], [`e2e/tests`], [*11 passed*], [Stack viva; texto, LUT, intervalo e UX],
   [TypeScript], [`frontend/`], [*0 erros*], [`tsc --noEmit` na imagem Docker],
-  [Build/deploy], [`docker-compose.yaml`], [*OK*], [`video_tool`, `projects`, `frontend`; nginx; HTTP 200],
+  [Build/deploy], [`docker-compose.yaml`], [*OK*], [`video_tool`, `lut_tool`, `projects`, `frontend`; nginx; HTTP 200],
   [Smoke contentor], [`video_tool` / `projects`], [*OK*], [`apply_range`: duração 3.0 s, 30 frames; validação devolve `null`]
 )
 ]
 
-Novos testes: `test_text_overlay.py` (16), `test_lut.py` (16), `test_apply_range.py` (16) e um
+Novos testes: `test_text_overlay.py` (16), `test_lut.py` (19), `test_apply_range.py` (14) e um
 caso paramétrico adicional em `test_subtitles.py` (preview com intervalo após legendas);
 `text-overlay.test.js` (5), `lut.test.js` (5) e `apply-range.test.js` (5). Os restantes testes
 da base (processamento de vídeo, trim/speed, legendas, extração, batch) continuam a passar,
-constituindo regressão. Os 12 testes Playwright em `e2e/tests/` cobrem `text-overlay.spec.ts`
-(4), `lut.spec.ts` (3), `apply-range.spec.ts` (4) e `ux.spec.ts` (1, toolbar, tooltips e grid).
+constituindo regressão. Os 11 testes Playwright em `e2e/tests/` cobrem `text-overlay.spec.ts`
+(4), `lut.spec.ts` (3), `apply-range.spec.ts` (3) e `ux.spec.ts` (1, toolbar, tooltips e grid).
 
 == Matriz de rastreabilidade
 
@@ -503,7 +525,7 @@ constituindo regressão. Os 12 testes Playwright em `e2e/tests/` cobrem `text-ov
    [TST-TEXT-03: `test_text_overlay_works_with_trim_speed_and_preview`; `text-overlay.test.js` (pipeline, media, cache)],
    [Pass],
   [REQ-F3-LUT-001], [`Tools/utils/lut_effect.py`; `Tools/utils/luts/*.cube`],
-   [TST-LUT-01: `test_bundled_presets_parse_with_expected_shape_and_range`, `test_cube_parser_rejects_malformed_files`, `test_cube_loader_enforces_file_size_encoding_and_missing_file`, `test_lut_params_validation_boundaries_and_errors`],
+   [TST-LUT-01: `test_bundled_presets_parse_with_expected_shape_and_range`, `test_cube_parser_accepts_only_the_required_grid_sizes`, `test_cube_parser_rejects_malformed_files`, `test_cube_loader_enforces_file_size_encoding_and_missing_file`, `test_lut_params_validation_boundaries_and_errors`],
    [Pass],
   [REQ-F3-LUT-002], [`Tools/utils/lut_effect.py`; `Tools/lut/lut.py`; `Tools/video/effects.py`],
    [TST-LUT-02: `test_trilinear_interpolation_uses_correct_axes_and_identity`, `test_presets_transform_known_colours_and_limits`, `test_intensity_zero_is_noop_and_half_blends_linearly`],
@@ -512,7 +534,7 @@ constituindo regressão. Os 12 testes Playwright em `e2e/tests/` cobrem `text-ov
    [TST-LUT-03: `test_lut_is_supported_for_video_and_processes_frames`, `test_invalid_lut_rejected_without_output`, `test_lut_composes_with_other_effects_trim_speed_and_preview`; `lut.test.js`],
    [Pass],
   [REQ-F3-INTERVAL-001], [`projects/utils/video.js`; `Tools/utils/range_effect.py`],
-   [TST-INT-01: `test_range_validation_accepts_allowed_inner_tools_and_boundaries`, `test_range_validation_rejects_bad_outer_and_inner_parameters`; `apply-range.test.js` (validação)],
+   [TST-INT-01: `test_range_validation_accepts_allowed_inner_tools_and_boundaries`, `test_range_validation_rejects_bad_outer_and_inner_parameters`; `apply-range.test.js` (validação, teto por perfil)],
    [Pass],
   [REQ-F3-INTERVAL-002], [`Tools/utils/range_effect.py`; `Tools/video/video_processor.py`],
    [TST-INT-02: `test_every_inner_tool_applies_only_inside_the_interval`, `test_range_times_are_relative_to_trim_before_it`, `test_range_times_follow_speed_position_in_pipeline`, `test_range_validation_against_duration_at_that_pipeline_point`],
@@ -533,9 +555,13 @@ constituindo regressão. Os 12 testes Playwright em `e2e/tests/` cobrem `text-ov
 
 - Âmbito reduzido face aos relatórios da Fase 1, por opção de MVP _básico mas bem feito_:
   importação SRT/VTT, blocos de texto temporizados, faixa _soft-sub_ Premium, pré-visualização
-  em tempo real no reprodutor, importação de `.cube` pelo utilizador, aceleração GPU e o teto de
-  duração de intervalo por perfil ficaram de fora (detalhe na rastreabilidade). Créditos em
-  `AUTHORS.md`.
+  em tempo real no reprodutor, importação de `.cube` pelo utilizador, aceleração GPU e o
+  preenchimento automático do vídeo integral em `apply_range` quando `start`/`end` são omitidos
+  (Should) ficaram de fora (detalhe na rastreabilidade). Créditos em `AUTHORS.md`.
+- Em `apply_range`, a duração do vídeo no ponto do pipeline é validada no worker (que rejeita
+  sem output parcial); `projects` valida formato, resolução, mínimo 1 s e teto por perfil antes
+  de enfileirar/guardar. Não há pré-cálculo dessa duração no orquestrador porque trims/speeds
+  anteriores alteram a linha temporal.
 - `apply_range` é project-wide: num projeto com vídeos de durações diferentes, um intervalo
   válido para um vídeo mais longo pode falhar no vídeo mais curto (por validação explícita na
   duração desse vídeo), em vez de ser truncado ou ignorado.

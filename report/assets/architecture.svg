@@ -108,7 +108,7 @@
   <text x="976" y="325" class="sub">microserviço imagem</text>
   <text x="976" y="347" class="mono">Tools/lut/</text>
   <text x="976" y="367" class="mono">utils/lut_effect.py</text>
-  <text x="976" y="387" class="mono">luts/{warm,cool,mono}.cube</text>
+  <text x="976" y="387" class="mono">luts/{sepia,high_contrast,black_white,cinematic}.cube</text>
   <text x="976" y="411" class="sub">parser .cube + PIL Color3DLUT</text>
   <text x="976" y="435" class="label">intensidade 0–1; erro 3200/3201/3202</text>
 

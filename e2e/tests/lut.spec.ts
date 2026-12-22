@@ -23,15 +23,15 @@ test.describe("Color LUT", () => {
     const preview = page.getByRole("button", { name: "Preview", exact: true });
     await expect(save).toBeEnabled();
     await expect(preview).toBeEnabled();
-    await expect(page.locator("#lut-preset")).toHaveValue("warm");
+    await expect(page.locator("#lut-preset")).toHaveValue("sepia");
     await expect(page.getByRole("slider")).toHaveAttribute("aria-valuenow", "0.5");
 
-    const warm = await app.preview();
-    expect(warm.isVideo).toBe(false);
-    const warmStats = diffImages(original, decodeImage(await app.download(warm.url)));
-    expect(warmStats.meanDelta[0]).toBeGreaterThan(10);
-    expect(warmStats.meanDelta[2]).toBeLessThan(-8);
-    expect(warmStats.changedRatio).toBeGreaterThan(0.5);
+    const sepia = await app.preview();
+    expect(sepia.isVideo).toBe(false);
+    const sepiaStats = diffImages(original, decodeImage(await app.download(sepia.url)));
+    expect(sepiaStats.meanDelta[0]).toBeGreaterThan(15);
+    expect(sepiaStats.meanDelta[2]).toBeLessThan(-3);
+    expect(sepiaStats.changedRatio).toBeGreaterThan(0.5);
     await app.closePreview();
 
     await app.openTool("Color LUT");
@@ -41,42 +41,50 @@ test.describe("Color LUT", () => {
     await app.closePreview();
 
     await app.openTool("Color LUT");
-    await page.locator("#lut-preset").selectOption("cool");
+    await page.locator("#lut-preset").selectOption("high_contrast");
     await app.setSlider(0.5, { min: 0, max: 1, step: 0.05 });
-    const cool = await app.preview();
-    const coolStats = diffImages(original, decodeImage(await app.download(cool.url)));
-    expect(coolStats.meanDelta[0]).toBeLessThan(-8);
-    expect(coolStats.meanDelta[2]).toBeGreaterThan(10);
+    const highContrast = await app.preview();
+    const highContrastImage = decodeImage(await app.download(highContrast.url));
+    expect(channelSpread(highContrastImage)).toBeGreaterThan(channelSpread(original) * 1.15);
+    expect(diffImages(original, highContrastImage).changedRatio).toBeGreaterThan(0.5);
     await app.closePreview();
 
     await app.openTool("Color LUT");
-    await page.locator("#lut-preset").selectOption("mono");
+    await page.locator("#lut-preset").selectOption("black_white");
     await app.setSlider(0.5, { min: 0, max: 1, step: 0.05 });
-    const mono = await app.preview();
-    const monoImage = decodeImage(await app.download(mono.url));
-    expect(channelSpread(monoImage)).toBeLessThan(channelSpread(original) * 0.65);
-    expect(channelSpread(monoImage)).toBeGreaterThan(20);
+    const blackWhite = await app.preview();
+    const blackWhiteImage = decodeImage(await app.download(blackWhite.url));
+    expect(channelSpread(blackWhiteImage)).toBeLessThan(channelSpread(original) * 0.65);
+    expect(channelSpread(blackWhiteImage)).toBeGreaterThan(20);
     await app.closePreview();
 
     await app.openTool("Color LUT");
-    await page.locator("#lut-preset").selectOption("cool");
+    await page.locator("#lut-preset").selectOption("cinematic");
+    await app.setSlider(0.75, { min: 0, max: 1, step: 0.05 });
+    const cinematic = await app.preview();
+    const cinematicImage = decodeImage(await app.download(cinematic.url));
+    expect(channelSpread(cinematicImage)).toBeGreaterThan(channelSpread(original) * 1.1);
+    expect(diffImages(original, cinematicImage).meanAbs).toBeGreaterThan(5);
+    await app.closePreview();
+
+    await app.openTool("Color LUT");
+    await page.locator("#lut-preset").selectOption("cinematic");
     await app.setSlider(0.75, { min: 0, max: 1, step: 0.05 });
     await app.saveTool("lut");
     const stored = async () =>
       (await app.getProject(session, project._id)).tools.find((tool) => tool.procedure === "lut");
-    await expect.poll(async () => (await stored())?.params.preset).toBe("cool");
+    await expect.poll(async () => (await stored())?.params.preset).toBe("cinematic");
     await expect.poll(async () => Number((await stored())?.params.intensity)).toBeCloseTo(0.75, 5);
 
     const results = await app.applyProject(session, project._id, 1);
     await expect(page.locator("button.aspect-square img").first()).toBeVisible();
     const final = decodeImage(await app.download(results.imgs[0].url));
     const finalStats = diffImages(original, final);
-    expect(finalStats.meanDelta[0]).toBeLessThan(-10);
-    expect(finalStats.meanDelta[2]).toBeGreaterThan(10);
+    expect(finalStats.meanAbs).toBeGreaterThan(5);
     expect(finalStats.changedRatio).toBeGreaterThan(0.5);
   });
 
-  test("grades video previews and results with warm and cool presets without timeouts", async ({
+  test("grades video previews and results with sepia and black and white presets without timeouts", async ({
     app,
     page,
   }) => {
@@ -86,33 +94,30 @@ test.describe("Color LUT", () => {
     const originalVideo = await app.download(project.imgs[0].url);
 
     await app.openTool("Color LUT");
-    await page.locator("#lut-preset").selectOption("warm");
+    await page.locator("#lut-preset").selectOption("sepia");
     await app.setSlider(0.75, { min: 0, max: 1, step: 0.05 });
-    const warm = await app.preview();
-    expect(warm.isVideo).toBe(true);
-    const warmVideo = await app.download(warm.url);
-    expect(probeVideo(warmVideo).duration).toBeGreaterThan(2.5);
-    expect(probeVideo(warmVideo).duration).toBeLessThan(3.5);
+    const sepia = await app.preview();
+    expect(sepia.isVideo).toBe(true);
+    const sepiaVideo = await app.download(sepia.url);
+    expect(probeVideo(sepiaVideo).duration).toBeGreaterThan(2.5);
+    expect(probeVideo(sepiaVideo).duration).toBeLessThan(3.5);
     const sourceFrame = extractVideoFrame(originalVideo, 1);
-    const warmFrame = extractVideoFrame(warmVideo, 1);
-    const warmStats = diffImages(sourceFrame, warmFrame);
-    expect(warmStats.meanDelta[0]).toBeGreaterThan(10);
-    expect(warmStats.meanDelta[2]).toBeLessThan(-8);
-    expect(warmStats.changedRatio).toBeGreaterThan(0.5);
+    const sepiaFrame = extractVideoFrame(sepiaVideo, 1);
+    const sepiaStats = diffImages(sourceFrame, sepiaFrame);
+    expect(sepiaStats.meanDelta[0]).toBeGreaterThan(20);
+    expect(sepiaStats.meanDelta[2]).toBeLessThan(-4);
+    expect(sepiaStats.changedRatio).toBeGreaterThan(0.5);
     await app.closePreview();
 
     await app.openTool("Color LUT");
-    await page.locator("#lut-preset").selectOption("cool");
-    await app.setSlider(0.5, { min: 0, max: 1, step: 0.05 });
-    const cool = await app.preview();
-    expect(cool.isVideo).toBe(true);
-    const coolVideo = await app.download(cool.url);
-    const coolFrame = extractVideoFrame(coolVideo, 1);
-    const coolStats = diffImages(sourceFrame, coolFrame);
-    expect(coolStats.meanDelta[0]).toBeLessThan(-8);
-    expect(coolStats.meanDelta[2]).toBeGreaterThan(10);
-    expect(coolStats.changedRatio).toBeGreaterThan(0.5);
-    expect(diffImages(warmFrame, coolFrame).meanAbs).toBeGreaterThan(15);
+    await page.locator("#lut-preset").selectOption("black_white");
+    await app.setSlider(0.75, { min: 0, max: 1, step: 0.05 });
+    const blackWhite = await app.preview();
+    expect(blackWhite.isVideo).toBe(true);
+    const blackWhiteVideo = await app.download(blackWhite.url);
+    const blackWhiteFrame = extractVideoFrame(blackWhiteVideo, 1);
+    expect(channelSpread(blackWhiteFrame)).toBeLessThan(channelSpread(sourceFrame) * 0.35);
+    expect(diffImages(sepiaFrame, blackWhiteFrame).meanAbs).toBeGreaterThan(10);
     await app.closePreview();
 
     await app.openTool("Color LUT");
@@ -122,7 +127,7 @@ test.describe("Color LUT", () => {
         const stored = await app.getProject(session, project._id);
         return stored.tools.find((tool) => tool.procedure === "lut")?.params;
       })
-      .toMatchObject({ preset: "cool", intensity: 0.5 });
+      .toMatchObject({ preset: "black_white", intensity: 0.75 });
 
     const results = await app.applyProject(session, project._id, 1);
     await expect(page.locator("button.aspect-square video")).toBeVisible();
@@ -132,10 +137,10 @@ test.describe("Color LUT", () => {
     expect(info.duration).toBeCloseTo(4, 1);
     expect(info.audioCodec).toBe("aac");
     for (const time of [0.5, 3]) {
+      const originalFrame = extractVideoFrame(originalVideo, time);
       const frame = extractVideoFrame(resultVideo, time);
-      const stats = diffImages(extractVideoFrame(originalVideo, time), frame);
-      expect(stats.meanDelta[0]).toBeLessThan(-8);
-      expect(stats.meanDelta[2]).toBeGreaterThan(8);
+      expect(channelSpread(frame)).toBeLessThan(channelSpread(originalFrame) * 0.35);
+      expect(diffImages(originalFrame, frame).meanAbs).toBeGreaterThan(20);
     }
   });
 
@@ -144,34 +149,35 @@ test.describe("Color LUT", () => {
     const project = await app.createProject(session, "LUT validation E2E");
 
     const invalid = [
-      { preset: "sepia", intensity: 0.5 },
-      { preset: "warm\n", intensity: 0.5 },
+      { preset: "", intensity: 0.5 },
+      { preset: "warm", intensity: 0.5 },
+      { preset: "cool", intensity: 0.5 },
+      { preset: "mono", intensity: 0.5 },
+      { preset: "sepia\n", intensity: 0.5 },
       { preset: 42, intensity: 0.5 },
-      { preset: "warm", intensity: -0.01 },
-      { preset: "warm", intensity: 1.01 },
-      { preset: "warm", intensity: "0.5" },
-      { preset: "warm" },
+      { preset: "sepia", intensity: -0.01 },
+      { preset: "sepia", intensity: 1.01 },
+      { preset: "sepia", intensity: "0.5" },
+      { preset: "sepia" },
       { intensity: 0.5 },
-      { preset: "warm", intensity: null },
+      { preset: "sepia", intensity: null },
     ];
     for (const params of invalid) {
       const response = await app.addToolRaw(session, project._id, "lut", params);
       expect(response.status(), JSON.stringify(params)).toBe(400);
     }
 
-    for (const params of [
-      { preset: "warm", intensity: 0 },
-      { preset: "cool", intensity: 1 },
-      { preset: "mono", intensity: 0.5 },
-    ]) {
+    const valid = [
+      { preset: "sepia", intensity: 0 },
+      { preset: "high_contrast", intensity: 1 },
+      { preset: "black_white", intensity: 0.5 },
+      { preset: "cinematic", intensity: 0.5 },
+    ];
+    for (const params of valid) {
       const response = await app.addToolRaw(session, project._id, "lut", params);
       expect(response.status(), await response.text()).toBe(201);
     }
     const stored = await app.getProject(session, project._id);
-    expect(stored.tools.map((tool) => tool.params)).toEqual([
-      { preset: "warm", intensity: 0 },
-      { preset: "cool", intensity: 1 },
-      { preset: "mono", intensity: 0.5 },
-    ]);
+    expect(stored.tools.map((tool) => tool.params)).toEqual(valid);
   });
 });

@@ -72,8 +72,9 @@ use case — see `report/doc-integracao.typ`).
 into the shared `Tools/utils/text_effect.py` renderer and `text_overlay` tool. Static text only
 (SRT/VTT import, timed blocks and soft-sub were not integrated). The same group's colour grading
 specification (UC-VID-005, `REQ-VID-COL-001..010`) was adapted into the shared
-`Tools/utils/lut_effect.py` renderer, three bundled `.cube` presets (`warm`, `cool`, `mono`) and
-the `lut` tool (user `.cube` upload and GPU preview were not integrated):
+`Tools/utils/lut_effect.py` renderer, four bundled `.cube` presets (`sepia`, `high_contrast`,
+`black_white`, `cinematic`), 17³/33³/65³ grid validation and the `lut` tool (user `.cube` upload
+and GPU preview were not integrated):
 
 - **pg63951** — Duarte Pinto Bravo
 - **pg63976** — Ivo Costa Sousa
@@ -83,11 +84,12 @@ the `lut` tool (user `.cube` upload and GPU preview were not integrated):
 
 **PL3-G6** — applying a frame effect to a time range of a video (UC-VID-001,
 `REQ-VID-APLIC-001..013`), adapted into the `apply_range` composite pipeline tool, validation in
-`projects/utils/video.js` and `Tools/utils/range_effect.py`, and execution in `Tools/video/`. The
-inner tool list was extended from the original four to six frame effects (+ `text_overlay` and
-`lut`); the original per-plan range-duration cap and one-tool-per-request limit follow the
-PictuRAS pipeline and video limits instead. The Phase 1 report cover shows the group as PL3-G36;
-the catalogue and this credit use PL3-G6:
+`projects/utils/video.js` and `Tools/utils/range_effect.py`, and execution in `Tools/video/`. It
+keeps the four allowed inner tools (`brightness`, `contrast`, `saturation`, `binarization`),
+enforces 0.1 s resolution, a 1 s minimum and the per-plan cap (30 s free, 300 s premium), and
+validates the interval against the duration at that pipeline point in the worker; omitting
+`start`/`end` to mean the whole video (Should) was not integrated. The Phase 1 report cover shows
+the group as PL3-G36; the catalogue and this credit use PL3-G6:
 
 - **PG65447** — Tomás Ramalhete
 - **PG63985** — João Tomás

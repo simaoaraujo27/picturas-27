@@ -47,8 +47,8 @@ PictuRAS is a web-based image and video editing platform that combines tradition
   video in the spoken language — see [Video Tools](#-video-tools)
 - **Extract frames**: turn every video into up to 100 PNG/JPEG stills, by count or interval,
   as the last pipeline step
-- **Apply to a time range**: apply brightness, contrast, saturation, binarization, text overlay
-  or a colour LUT only between two times of the video
+- **Apply to a time range**: apply brightness, contrast, saturation or binarization only between
+  two times of the video
 - **Shared effects**: brightness, contrast, saturation, colour LUTs, binarization, border, text overlay,
   resize, rotate and crop also apply to every frame of a video
 - **Fast preview**: previews render only the first 3 s (`VIDEO_PREVIEW_SECONDS`)
@@ -377,6 +377,7 @@ All configuration currently lives as `environment:` entries in `docker-compose.y
 | `GEN_EXPAND_URL`                              | `http://generative-mock:7860` | expand_ai              | Generative image API endpoint                |
 | `VIDEO_FREE_MAX_DURATION_S` / `_MAX_SIZE_MB`  | `60` / `100`                  | projects               | Video upload limits for free accounts        |
 | `VIDEO_PREMIUM_MAX_DURATION_S` / `_SIZE_MB`   | `600` / `1024`                | projects               | Video upload limits for premium accounts     |
+| `VIDEO_FREE_MAX_RANGE_S` / `_PREMIUM_RANGE_S` | `30` / `300`                  | projects               | Max `apply_range` interval per profile       |
 | `VIDEO_PREVIEW_SECONDS`                       | `3`                           | video_tool             | Length of a video preview render             |
 | `WHISPER_MODEL`                               | `small`                       | video_tool             | Faster-Whisper model for automatic subtitles |
 | `WHISPER_CACHE_DIR`                           | `/models/whisper`             | video_tool             | Model cache (the `whisper_models` volume)    |
@@ -465,15 +466,16 @@ Adapted from the Phase 1 submission of group **PL3-G7** (UC-VID-004, see [AUTHOR
 
 ## 🎨 Color LUTs
 
-Choose **Color LUT** in the toolbar, pick a bundled preset (Warm, Cool or Monochrome) and an
-intensity (0–100%), then **Preview** or **Save**. Like text overlay, it applies to every image
-and video in the project and each effect on a video counts as one operation.
+Choose **Color LUT** in the toolbar, pick a bundled preset (Sepia, High Contrast, Black & White
+or Cinematic) and an intensity (0–100%), then **Preview** or **Save**. Like text overlay, it
+applies to every image and video in the project and each effect on a video counts as one
+operation.
 
-- Presets are `.cube` files bundled in `Tools/utils/luts/`. The shared parser
-  (`Tools/utils/lut_effect.py`) validates the format (`LUT_3D_SIZE` only), size (2–65) and file
-  size limit (2 MiB), requires exactly `size³` in-gamut RGB rows and interpolates trilinearly
-  with Pillow's `Color3DLUT` filter (the `.cube` parser uses numpy). Intensity blends the
-  graded colour with the original pixel.
+- Presets are 17³ `.cube` files bundled in `Tools/utils/luts/`. The shared parser
+  (`Tools/utils/lut_effect.py`) validates the format (`LUT_3D_SIZE` only), accepts only the
+  required 17³/33³/65³ grids, enforces a 16 MiB file size limit, requires exactly `size³`
+  in-gamut RGB rows and interpolates trilinearly with Pillow's `Color3DLUT` filter (the `.cube`
+  parser uses numpy). Intensity blends the graded colour with the original pixel.
 - Images use the `lut_tool` microservice (`Tools/lut/`) and videos reuse the same helper as a
   frame effect in `Tools/video/effects.py`, so images and video frames match and respect
   pipeline order, trim, speed and preview.
@@ -492,18 +494,19 @@ all run inside the existing `video_tool` worker; images in the same project skip
 
 ### Apply a tool to a time range
 
-Choose **Apply to range** in the toolbar, pick one inner tool (brightness, contrast, saturation,
-binarization, text overlay or colour LUT), set its parameters and the interval in seconds, then
-**Preview** or **Save**. The inner tool is applied only to frames whose pipeline time satisfies
-`start <= t < end`; it applies to every video in the project and counts as one operation per video.
+Choose **Apply to range** in the toolbar, pick one inner tool (brightness, contrast, saturation
+or binarization), set its parameters and the interval in seconds, then **Preview** or **Save**.
+The inner tool is applied only to frames whose pipeline time satisfies `start <= t < end`; it
+applies to every video in the project and counts as one operation per video.
 
 - Order matters: times are relative to the video **at that point of the pipeline**. A trim before
   the range shortens its timeline and a speed before it rescales its timeline; trims and speeds
-  after the range do not change the range's times. Intervals must satisfy `0 <= start < end` and
-  end within the duration at that pipeline point.
-- The same rules are enforced in `projects` (`validateApplyRangeParams`) and in the video worker
-  (`Tools/utils/range_effect.py` and `video_processor.py`), so invalid inner tools, parameters or
-  intervals are rejected before output is written.
+  after the range do not change the range's times. Intervals must satisfy `0 <= start < end`, use
+  0.1 s resolution, last at least 1 s, fit the per-profile cap (30 s free, 300 s premium) and end
+  within the duration at that pipeline point.
+- The same rules are enforced in `projects` (`validateApplyRangeParams` and `validatePipelineTools`)
+  and in the video worker (`Tools/utils/range_effect.py` and `video_processor.py`), so invalid
+  inner tools, parameters or intervals are rejected before output is written.
 - Preview still renders the first `VIDEO_PREVIEW_SECONDS` (3 s) of the edited output; a range
   outside that excerpt has no visible effect in preview. Preview cache keys include the inner
   tool, its parameters and the interval.
@@ -632,9 +635,10 @@ with `E2E_BASE_URL=https://...`. Each test registers its own free user and remov
 so the daily quota never leaks between tests; fixtures live in `e2e/fixtures/`.
 
 Coverage: `text-overlay.spec.ts` (image/video batching, preview, audio preservation, validation),
-`lut.spec.ts` (presets/intensities, warm/cool shifts on images and video preview/results, params),
-`apply-range.spec.ts` (interval-only edits in preview/full results, all inner tools, validation and
-image-only hiding) and `ux.spec.ts` (grid video thumbnails, tooltips, dialog widths, defaults).
+`lut.spec.ts` (four presets/intensities on images and video preview/results, params),
+`apply-range.spec.ts` (interval-only edits in preview/full results, the four inner tools,
+validation, plan cap and image-only hiding) and `ux.spec.ts` (grid video thumbnails, tooltips,
+dialog widths, defaults).
 
 ### Adding a new tool
 

@@ -29,21 +29,24 @@ saturação e preto e branco (já na base), sem LUTs; a origem de LUTs é PL3-G7
 
 - **Origem:** PL3-G7/UC-VID-005.
 - **Mídia:** imagem e vídeo.
-- **Âmbito mínimo:** LUTs pré-definidos (`.cube` incluídos no repo) com
-  intensidade 0–1, aplicados com PIL (`Color3DLUT`) e parser em numpy.
-- **Bem feito:** parser `.cube` com validação (formato, dimensão, limite de
-  tamanho), interpolação trilinear correta, LUT incluído na chave de cache de
-  preview, consistência imagem/vídeo e testes com cores conhecidas e limites.
+- **Âmbito mínimo:** LUTs pré-definidos (`.cube` incluídos no repo: `sepia`,
+  `high_contrast`, `black_white`, `cinematic`) com intensidade 0–100%,
+  aplicados com PIL (`Color3DLUT`) e parser em numpy.
+- **Bem feito:** parser `.cube` com validação (formato, grelhas 17³/33³/65³,
+  limite de 16 MiB), interpolação trilinear correta, LUT incluído na chave de
+  cache de preview, consistência imagem/vídeo e testes com cores conhecidas e
+  limites.
 
 ## 3. Aplicar uma ferramenta a um intervalo do vídeo
 
 - **Origem:** PL3-G6/UC-VID-001
 - **Mídia:** vídeo apenas.
-- **Âmbito mínimo:** efeito composto com uma ferramenta interna restrita a
-  efeitos de fotograma (ex.: brilho, contraste, saturação, texto, LUT), com
-  `start` e `end`.
-- **Bem feito:** validar ferramenta interna permitida, `end > start >= 0` e
-  intervalos fora da duração; tempos relativos ao vídeo nesse ponto do
+- **Âmbito mínimo:** efeito composto com uma das quatro ferramentas internas
+  (`brightness`, `contrast`, `saturation`, `binarization`), com `start` e
+  `end`.
+- **Bem feito:** validar ferramenta interna permitida, `end > start >= 0`,
+  resolução de 0,1 s, mínimo de 1 s, teto por plano (30 s free / 300 s premium)
+  e intervalos fora da duração; tempos relativos ao vídeo nesse ponto do
   pipeline; preview coerente; quota; testes de fronteira e combinação com
   trim/speed.
 
@@ -75,8 +78,8 @@ saturação e preto e branco (já na base), sem LUTs; a origem de LUTs é PL3-G7
 | 2 | Tratamento de cor com LUTs | Integrada, testada e documentada | `6dd0555` |
 | 3 | Aplicar uma ferramenta a um intervalo do vídeo | Integrada, testada e documentada | `2d02964` |
 
-- Validação global: 123 testes Python (`Tools/video/tests`), 23 testes Node
-  (`projects/tests`), 12 testes Playwright (`e2e/tests`), `tsc --noEmit` sem erros
+- Validação global: 124 testes Python (`Tools/video/tests`), 23 testes Node
+  (`projects/tests`), 11 testes Playwright (`e2e/tests`), `tsc --noEmit` sem erros
   e build/smoke test Docker dos serviços `video_tool`, `projects` e `frontend`.
 - Relatório, requisitos, decisões arquiteturais, rastreabilidade e evidências
   de IA: `report/doc-integracao.typ`, `report/ai-usage.md` e `.opencode/skills/`.

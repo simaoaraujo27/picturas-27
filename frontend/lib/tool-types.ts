@@ -52,7 +52,7 @@ export interface SaturationToolParams {
   saturationFactor: number; // 0.0 - 2.0 (1.0 normal image)
 }
 
-export type LutPreset = "warm" | "cool" | "mono";
+export type LutPreset = "sepia" | "high_contrast" | "black_white" | "cinematic";
 
 export interface LutToolParams {
   preset: LutPreset;
@@ -114,9 +114,7 @@ export type RangeInnerTool =
   | "brightness"
   | "contrast"
   | "saturation"
-  | "binarization"
-  | "text_overlay"
-  | "lut";
+  | "binarization";
 
 export interface ApplyRangeToolParams {
   tool: RangeInnerTool;
@@ -124,9 +122,7 @@ export interface ApplyRangeToolParams {
     | BrightnessToolParams
     | ContrastToolParams
     | SaturationToolParams
-    | BinarizationToolParams
-    | TextOverlayToolParams
-    | LutToolParams;
+    | BinarizationToolParams;
   start: number;
   end: number;
 }

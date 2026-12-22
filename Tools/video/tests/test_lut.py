@@ -22,12 +22,12 @@ from video_processor import process_video
 
 
 def params(**overrides):
-    base = {"preset": "warm", "intensity": 1.0}
+    base = {"preset": "sepia", "intensity": 1.0}
     base.update(overrides)
     return base
 
 
-def cube_text(n=2, order="rgb", size_line=None, title=True):
+def cube_text(n=17, order="rgb", size_line=None, title=True):
     """Builds a small analytic .cube file whose values depend on the input corner."""
     lines = []
     if title:
@@ -43,22 +43,28 @@ def cube_text(n=2, order="rgb", size_line=None, title=True):
 
 
 def test_bundled_presets_parse_with_expected_shape_and_range():
-    assert PRESETS == ("warm", "cool", "mono")
+    assert PRESETS == ("sepia", "high_contrast", "black_white", "cinematic")
     for preset in PRESETS:
         table = load_preset(preset)
         assert table.shape == (17, 17, 17, 3)
         assert table.min() >= 0.0 and table.max() <= 1.0
 
 
+@pytest.mark.parametrize("size", (17, 33, 65))
+def test_cube_parser_accepts_only_the_required_grid_sizes(size):
+    table = parse_cube(cube_text(size))
+    assert table.shape == (size, size, size, 3)
+
+
 def test_trilinear_interpolation_uses_correct_axes_and_identity():
-    identity = parse_cube(cube_text(2, order="rgb"))
+    identity = parse_cube(cube_text(order="rgb"))
     img = Image.new("RGB", (1, 3))
     img.putdata([(0, 0, 0), (64, 128, 192), (255, 255, 255)])
     out = np.asarray(apply_lut_table(img, identity), dtype=np.int16)
     expected = np.asarray(img, dtype=np.int16)
     assert np.abs(out - expected).max() <= 1
 
-    swapped = parse_cube(cube_text(2, order="brg"))
+    swapped = parse_cube(cube_text(order="brg"))
     out = apply_lut_table(Image.new("RGB", (1, 1), (64, 128, 192)), swapped)
     r, g, b = out.getpixel((0, 0))
     # output = (blue, red, green) of the input
@@ -67,51 +73,61 @@ def test_trilinear_interpolation_uses_correct_axes_and_identity():
 
 def test_presets_transform_known_colours_and_limits():
     grey = Image.new("RGB", (4, 4), (128, 128, 128))
-    warm = apply_lut(grey, params(preset="warm"))
-    cool = apply_lut(grey, params(preset="cool"))
-    mono = apply_lut(grey, params(preset="mono"))
-    wr, wg, wb = warm.getpixel((0, 0))
-    cr, cg, cb = cool.getpixel((0, 0))
-    mr, mg, mb = mono.getpixel((0, 0))
-    assert wr > wg > wb
-    assert cb > cg > cr
-    assert mr == mg == mb and abs(mr - 128) <= 1
+    sepia = apply_lut(grey, params(preset="sepia"))
+    high_contrast = apply_lut(grey, params(preset="high_contrast"))
+    black_white = apply_lut(grey, params(preset="black_white"))
+    cinematic = apply_lut(grey, params(preset="cinematic"))
 
-    warm_green = apply_lut(Image.new("RGB", (1, 1), (0, 255, 0)), params(preset="warm"))
-    cool_red = apply_lut(Image.new("RGB", (1, 1), (255, 0, 0)), params(preset="cool"))
-    assert warm_green.getpixel((0, 0))[0] > 60
-    assert cool_red.getpixel((0, 0))[2] > 60
+    sr, sg, sb = sepia.getpixel((0, 0))
+    hr, hg, hb = high_contrast.getpixel((0, 0))
+    br, bg, bb = black_white.getpixel((0, 0))
+    assert sr > sg > sb
+    assert abs(hr - 128) <= 1 and abs(hg - 128) <= 1 and abs(hb - 128) <= 1
+    assert br == bg == bb and abs(br - 128) <= 1
+    assert cinematic.getpixel((0, 0)) != (128, 128, 128)
+
+    dark = apply_lut(Image.new("RGB", (1, 1), (64, 64, 64)), params(preset="high_contrast"))
+    light = apply_lut(Image.new("RGB", (1, 1), (192, 192, 192)), params(preset="high_contrast"))
+    assert dark.getpixel((0, 0))[0] < 64
+    assert light.getpixel((0, 0))[0] > 192
+
+    red_bw = apply_lut(Image.new("RGB", (1, 1), (255, 0, 0)), params(preset="black_white"))
+    rr, rg, rb = red_bw.getpixel((0, 0))
+    assert rr == rg == rb and abs(rr - 54) <= 2
 
     for preset in PRESETS:
         black = apply_lut(Image.new("RGB", (1, 1), (0, 0, 0)), params(preset=preset))
         white = apply_lut(Image.new("RGB", (1, 1), (255, 255, 255)), params(preset=preset))
         assert max(black.getpixel((0, 0))) <= 1
-        assert min(white.getpixel((0, 0))) >= 254
+        assert min(white.getpixel((0, 0))) >= 230
 
 
 def test_intensity_zero_is_noop_and_half_blends_linearly():
     img = Image.new("RGB", (3, 1))
     img.putdata([(10, 80, 200), (128, 128, 128), (250, 40, 5)])
-    noop = apply_lut(img, params(preset="cool", intensity=0.0))
+    noop = apply_lut(img, params(preset="sepia", intensity=0.0))
     assert noop.tobytes() == img.tobytes()
 
-    full = apply_lut(img, params(preset="cool", intensity=1.0))
-    half = apply_lut(img, params(preset="cool", intensity=0.5))
+    full = apply_lut(img, params(preset="sepia", intensity=1.0))
+    half = apply_lut(img, params(preset="sepia", intensity=0.5))
     orig_bytes, full_bytes, half_bytes = img.tobytes(), full.tobytes(), half.tobytes()
     for i in range(len(orig_bytes)):
         assert abs(half_bytes[i] - ((orig_bytes[i] + full_bytes[i]) / 2)) <= 1
 
 
 def test_lut_params_validation_boundaries_and_errors():
-    validate_lut_params(params(preset="warm", intensity=0.0))
-    validate_lut_params(params(preset="cool", intensity=1.0))
-    validate_lut_params(params(preset="mono", intensity=0.5))
+    validate_lut_params(params(preset="sepia", intensity=0.0))
+    validate_lut_params(params(preset="high_contrast", intensity=1.0))
+    validate_lut_params(params(preset="black_white", intensity=0.5))
+    validate_lut_params(params(preset="cinematic", intensity=0.5))
 
     invalids = [
         params(preset=""),
-        params(preset="sepia"),
-        params(preset="../warm"),
-        params(preset="warm\n"),
+        params(preset="warm"),
+        params(preset="cool"),
+        params(preset="mono"),
+        params(preset="../sepia"),
+        params(preset="sepia\n"),
         params(preset=None),
         params(preset=123),
         params(intensity=-0.01),
@@ -123,7 +139,7 @@ def test_lut_params_validation_boundaries_and_errors():
         params(intensity=float("inf")),
         None,
         [],
-        {"preset": "warm"},
+        {"preset": "sepia"},
         {"intensity": 0.5},
     ]
     for invalid in invalids:
@@ -135,28 +151,33 @@ def test_lut_params_validation_boundaries_and_errors():
 
 
 def test_cube_parser_rejects_malformed_files():
-    cases = [
+    invalid_sizes = [
+        "LUT_3D_SIZE 1\n" + "0 0 0\n",
+        "LUT_3D_SIZE 2\n" + "0 0 0\n" * 8,
+        "LUT_3D_SIZE 16\n" + "0 0 0\n" * (16 ** 3),
+        "LUT_3D_SIZE 18\n" + "0 0 0\n" * (18 ** 3),
+        "LUT_3D_SIZE 66\n" + "0 0 0\n",
+    ]
+    malformed = [
         "",
         "0 0 0\n",
-        "LUT_1D_SIZE 2\n0 0 0\n",
-        "LUT_3D_SIZE 1\n" + "0 0 0\n",
-        "LUT_3D_SIZE 66\n" + "0 0 0\n",
+        "LUT_1D_SIZE 17\n0 0 0\n",
         "LUT_3D_SIZE two\n0 0 0\n",
-        "LUT_3D_SIZE 2.5\n0 0 0\n",
-        "LUT_3D_SIZE 2\nLUT_3D_SIZE 2\n" + "0 0 0\n" * 8,
-        "LUT_3D_SIZE 2\n0 0 0\n" * 2,
-        "LUT_3D_SIZE 2\n" + "0 0 0\n" * 9,
-        "LUT_3D_SIZE 2\nDOMAIN_MIN 0 0 0\n" + "0 0 0\n" * 8,
-        "LUT_3D_SIZE 2\n0 0\n" + "0 0 0\n" * 7,
-        "LUT_3D_SIZE 2\n0 0 0 0\n" + "0 0 0\n" * 7,
-        "LUT_3D_SIZE 2\nnope 0 0\n" + "0 0 0\n" * 7,
-        "LUT_3D_SIZE 2\n-0.1 0 0\n" + "0 0 0\n" * 7,
-        "LUT_3D_SIZE 2\n1.1 0 0\n" + "0 0 0\n" * 7,
-        "LUT_3D_SIZE 2\nnan 0 0\n" + "0 0 0\n" * 7,
-        "LUT_3D_SIZE 2\ninf 0 0\n" + "0 0 0\n" * 7,
-        "LUT_3D_SIZE 2\n0 0 0 extra\n" + "0 0 0\n" * 7,
+        "LUT_3D_SIZE 17.5\n0 0 0\n",
+        "LUT_3D_SIZE 17\nLUT_3D_SIZE 17\n" + "0 0 0\n" * (17 ** 3),
+        "LUT_3D_SIZE 17\n" + "0 0 0\n" * 2,
+        "LUT_3D_SIZE 17\n" + "0 0 0\n" * (17 ** 3 + 1),
+        "LUT_3D_SIZE 17\nDOMAIN_MIN 0 0 0\n" + "0 0 0\n" * 2,
+        "LUT_3D_SIZE 17\n0 0\n" + "0 0 0\n" * 10,
+        "LUT_3D_SIZE 17\n0 0 0 0\n" + "0 0 0\n" * 10,
+        "LUT_3D_SIZE 17\nnope 0 0\n" + "0 0 0\n" * 10,
+        "LUT_3D_SIZE 17\n-0.1 0 0\n" + "0 0 0\n" * 10,
+        "LUT_3D_SIZE 17\n1.1 0 0\n" + "0 0 0\n" * 10,
+        "LUT_3D_SIZE 17\nnan 0 0\n" + "0 0 0\n" * 10,
+        "LUT_3D_SIZE 17\ninf 0 0\n" + "0 0 0\n" * 10,
+        "LUT_3D_SIZE 17\n0 0 0 extra\n" + "0 0 0\n" * 10,
     ]
-    for case in cases:
+    for case in invalid_sizes + malformed:
         with pytest.raises(InvalidLut):
             parse_cube(case)
 
@@ -187,7 +208,7 @@ def test_lut_is_supported_for_video_and_processes_frames(sample_video, tmp_path)
     process_video(sample_video, baseline, [])
     info = process_video(
         sample_video, graded,
-        [{"procedure": "lut", "params": params(preset="mono", intensity=1.0)}],
+        [{"procedure": "lut", "params": params(preset="black_white", intensity=1.0)}],
     )
     assert info["has_audio"]
 
@@ -208,9 +229,9 @@ def test_lut_is_supported_for_video_and_processes_frames(sample_video, tmp_path)
 
 
 @pytest.mark.parametrize("bad", [
-    params(preset="sepia"),
+    params(preset="warm"),
     params(preset=""),
-    params(preset="../warm"),
+    params(preset="../sepia"),
     params(intensity=-0.1),
     params(intensity=1.1),
     params(intensity="1"),
@@ -226,7 +247,7 @@ def test_lut_composes_with_other_effects_trim_speed_and_preview(sample_video, tm
     tools = [
         {"procedure": "trim", "params": {"start": 1, "end": 4}},
         {"procedure": "speed", "params": {"factor": 2}},
-        {"procedure": "lut", "params": params(preset="warm", intensity=0.5)},
+        {"procedure": "lut", "params": params(preset="sepia", intensity=0.5)},
         {"procedure": "text_overlay", "params": {
             "text": "EDIT", "position": "top-left", "fontSize": 28,
             "color": "#ffffff", "opacity": 1.0,

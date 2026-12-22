@@ -60,7 +60,8 @@ Behind the gateway:
   each endpoint rejects the other kind. Videos are stored with `media_type: "video"`.
 - Video validation (container, codec, duration, size, resolution) and the orchestrator's video
   logic live in `projects/utils/video.js`. Limits are env vars of `projects`
-  (`VIDEO_FREE_*`, `VIDEO_PREMIUM_*`): free 60 s / 100 MB, premium 600 s / 1 GB.
+  (`VIDEO_FREE_*`, `VIDEO_PREMIUM_*`): free 60 s / 100 MB, premium 600 s / 1 GB;
+  `video free/premium max range` (`VIDEO_FREE_MAX_RANGE_S` / `VIDEO_PREMIUM_MAX_RANGE_S`): 30 s / 300 s.
 - `trim` (`start`/`end` in seconds) and `speed` (`factor` 0.25–5) are video-only and apply to
   one video (`params.imgId`); every other effect applies to all media. Images skip video-only
   tools. Each effect on a video counts as one operation.
@@ -68,18 +69,20 @@ Behind the gateway:
   `color` `#RRGGBB`, `opacity` 0–1; bundled DejaVu Sans in `Tools/utils/fonts/`).
   `validateTextOverlayParams` in `projects/utils/video.js` and `Tools/utils/text_effect.py`
   validate the same bounds; preview cache keys already include the params.
-- `lut` applies to images and videos (`preset` `warm`/`cool`/`mono`, `intensity` 0–1; `.cube`
-  presets in `Tools/utils/luts/`, parsed and trilinearly interpolated with numpy in
-  `Tools/utils/lut_effect.py`). `validateLutParams` in `projects/utils/video.js` mirrors the
-  Python validation; preview cache keys include the params.
+- `lut` applies to images and videos (`preset` `sepia`/`high_contrast`/`black_white`/`cinematic`,
+  `intensity` 0–1; `.cube` presets in `Tools/utils/luts/`, parsed and trilinearly interpolated
+  with numpy in `Tools/utils/lut_effect.py`). `.cube` files accept only 17³/33³/65³ grids up to
+  16 MiB. `validateLutParams` in `projects/utils/video.js` mirrors the Python validation; preview
+  cache keys include the params.
 - `apply_range` is video-only and project-wide: wraps one allowed frame effect (`brightness`,
-  `contrast`, `saturation`, `binarization`, `text_overlay`, `lut`) in `tool`/`toolParams`, applied
-  where `start <= t < end`. Times are relative to the video at that point of the pipeline
-  (preceding trims shorten and speeds rescale it). `validateApplyRangeParams` in
-  `projects/utils/video.js` validates at the boundary; `Tools/utils/range_effect.py` and
-  `video_processor.py` validate again, including the interval against the duration at that
-  pipeline point. Frames outside the interval pass through unchanged; invalid params fail
-  without output.
+  `contrast`, `saturation`, `binarization`) in `tool`/`toolParams`, applied where
+  `start <= t < end`. Times use 0.1 s resolution, last at least 1 s and are relative to the video
+  at that point of the pipeline (preceding trims shorten and speeds rescale it);
+  `validateApplyRangeParams` in `projects/utils/video.js` validates at the boundary and
+  `validatePipelineTools(tools, userType)` enforces the plan cap (30 s free / 300 s premium).
+  `Tools/utils/range_effect.py` and `video_processor.py` validate again, including the interval
+  against the duration at that pipeline point. Frames outside the interval pass through
+  unchanged; invalid params fail without output.
 - `subtitles` is video-only and project-wide (no `imgId`): Faster-Whisper CPU/int8
   detects the spoken language and burns captions into the MP4. No audio/speech is a no-op.
   It runs as an ordered stage inside the existing video worker; contiguous ordinary

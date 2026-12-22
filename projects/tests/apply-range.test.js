@@ -15,14 +15,6 @@ const innerParams = (tool) => ({
   contrast: { contrastFactor: 1.5 },
   saturation: { saturationFactor: 1.5 },
   binarization: { threshold: 128 },
-  text_overlay: {
-    text: 'Hi',
-    position: 'top-left',
-    fontSize: 20,
-    color: '#ff0000',
-    opacity: 1,
-  },
-  lut: { preset: 'warm', intensity: 0.5 },
 }[tool]);
 
 const rangeTool = (params = {}) => ({
@@ -37,10 +29,11 @@ const rangeTool = (params = {}) => ({
 });
 
 test('range validation accepts allowed inner tools and boundaries', () => {
-  for (const tool of ['brightness', 'contrast', 'saturation', 'binarization', 'text_overlay', 'lut']) {
+  for (const tool of ['brightness', 'contrast', 'saturation', 'binarization']) {
     assert.equal(validateApplyRangeParams(rangeTool({ tool, toolParams: innerParams(tool) }).params), null);
   }
-  assert.equal(validateApplyRangeParams(rangeTool({ start: 0, end: 0.01 }).params), null);
+  assert.equal(validateApplyRangeParams(rangeTool({ start: 0, end: 1 }).params), null);
+  assert.equal(validateApplyRangeParams(rangeTool({ start: 2.5, end: 7.2 }).params), null);
 });
 
 test('range validation rejects bad outer and inner parameters', () => {
@@ -48,6 +41,8 @@ test('range validation rejects bad outer and inner parameters', () => {
     rangeTool({ start: -0.01 }),
     rangeTool({ start: 1, end: 1 }),
     rangeTool({ start: 2, end: 1 }),
+    rangeTool({ start: 0, end: 0.5 }),
+    rangeTool({ start: 0.05, end: 1.05 }),
     rangeTool({ start: '0' }),
     rangeTool({ start: true }),
     rangeTool({ start: Number.NaN }),
@@ -70,13 +65,12 @@ test('range validation rejects bad outer and inner parameters', () => {
     rangeTool({ tool: 'saturation', toolParams: { saturationFactor: null } }),
     rangeTool({ tool: 'binarization', toolParams: { threshold: 128.5 } }),
     rangeTool({ tool: 'binarization', toolParams: { threshold: 256 } }),
-    rangeTool({ tool: 'text_overlay', toolParams: { text: '' } }),
+    rangeTool({ tool: 'text_overlay', toolParams: { text: 'Hi', position: 'top-left', fontSize: 20, color: '#ff0000', opacity: 1 } }),
     rangeTool({ tool: 'lut', toolParams: { preset: 'sepia', intensity: 1 } }),
-    rangeTool({ tool: 'lut', toolParams: { preset: 'warm', intensity: 2 } }),
     null,
   ];
   for (const tool of invalid) {
-    assert.match(validateApplyRangeParams(tool && tool.params !== undefined ? tool.params : tool), /range|tool|params|start|end|brightness|contrast|saturation|threshold|text|preset|intensity/i);
+    assert.match(validateApplyRangeParams(tool && tool.params !== undefined ? tool.params : tool), /range|tool|params|start|end|brightness|contrast|saturation|threshold/i);
   }
   assert.match(validateApplyRangeParams(null), /range|params/i);
   const missing = rangeTool();
@@ -89,7 +83,11 @@ test('range validation rejects bad outer and inner parameters', () => {
 
 test('pipeline validation includes range effect and keeps other validations', () => {
   assert.equal(validatePipelineTools([rangeTool()]), null);
-  assert.match(validatePipelineTools([rangeTool({ tool: 'lut', toolParams: { preset: 'sepia', intensity: 1 } })]), /lut|preset/i);
+  assert.match(validatePipelineTools([rangeTool({ tool: 'lut', toolParams: { preset: 'sepia', intensity: 1 } })]), /range|tool/i);
+  assert.equal(validatePipelineTools([rangeTool({ start: 0, end: 30 })], 'free'), null);
+  assert.match(validatePipelineTools([rangeTool({ start: 0, end: 30.1 })], 'free'), /30|limit|plan/i);
+  assert.equal(validatePipelineTools([rangeTool({ start: 0, end: 300 })], 'premium'), null);
+  assert.match(validatePipelineTools([rangeTool({ start: 0, end: 300.1 })], 'premium'), /300|limit|plan/i);
   assert.match(
     validatePipelineTools([
       rangeTool({ start: 2, end: 1 }),
@@ -123,5 +121,5 @@ test('preview cache key changes with range parameters', () => {
   assert.notEqual(base, makePreviewCacheKey('sha', [rangeTool({ start: 0.5 })]));
   assert.notEqual(base, makePreviewCacheKey('sha', [rangeTool({ end: 3 })]));
   assert.notEqual(base, makePreviewCacheKey('sha', [rangeTool({ toolParams: { brightness: 0.5 } })]));
-  assert.notEqual(base, makePreviewCacheKey('sha', [rangeTool({ tool: 'lut', toolParams: innerParams('lut') })]));
+  assert.notEqual(base, makePreviewCacheKey('sha', [rangeTool({ tool: 'binarization', toolParams: innerParams('binarization') })]));
 });

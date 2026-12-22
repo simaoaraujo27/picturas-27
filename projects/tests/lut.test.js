@@ -13,14 +13,14 @@ const { makePreviewCacheKey } = require('../utils/cacheKey');
 const lut = (params = {}) => ({
   procedure: 'lut',
   params: {
-    preset: 'warm',
+    preset: 'sepia',
     intensity: 0.5,
     ...params,
   },
 });
 
 test('lut params accept every preset and intensity boundaries', () => {
-  for (const preset of ['warm', 'cool', 'mono']) {
+  for (const preset of ['sepia', 'high_contrast', 'black_white', 'cinematic']) {
     assert.equal(validateLutParams(lut({ preset, intensity: 0 }).params), null);
     assert.equal(validateLutParams(lut({ preset, intensity: 1 }).params), null);
   }
@@ -30,9 +30,11 @@ test('lut params accept every preset and intensity boundaries', () => {
 test('lut params reject unknown presets and malformed intensities', () => {
   const invalid = [
     lut({ preset: '' }),
-    lut({ preset: 'sepia' }),
-    lut({ preset: '../warm' }),
-    lut({ preset: 'warm\n' }),
+    lut({ preset: 'warm' }),
+    lut({ preset: 'cool' }),
+    lut({ preset: 'mono' }),
+    lut({ preset: '../sepia' }),
+    lut({ preset: 'sepia\n' }),
     lut({ preset: null }),
     lut({ preset: 123 }),
     lut({ intensity: -0.01 }),
@@ -42,7 +44,7 @@ test('lut params reject unknown presets and malformed intensities', () => {
     lut({ intensity: true }),
     lut({ intensity: Number.NaN }),
     lut({ intensity: Number.POSITIVE_INFINITY }),
-    { procedure: 'lut', params: { preset: 'warm' } },
+    { procedure: 'lut', params: { preset: 'sepia' } },
     { procedure: 'lut', params: { intensity: 0.5 } },
     { procedure: 'lut', params: null },
   ];
@@ -53,7 +55,7 @@ test('lut params reject unknown presets and malformed intensities', () => {
 
 test('pipeline validation includes lut and keeps existing tool validation', () => {
   assert.equal(validatePipelineTools([lut()]), null);
-  assert.match(validatePipelineTools([lut({ preset: 'sepia' })]), /lut|preset/i);
+  assert.match(validatePipelineTools([lut({ preset: 'warm' })]), /lut|preset/i);
   assert.match(
     validatePipelineTools([
       lut({ intensity: 2 }),
@@ -91,6 +93,6 @@ test('lut applies to both images and videos and counts per video', () => {
 
 test('preview cache key changes with lut preset and intensity', () => {
   const base = makePreviewCacheKey('sha', [lut()]);
-  assert.notEqual(base, makePreviewCacheKey('sha', [lut({ preset: 'cool' })]));
+  assert.notEqual(base, makePreviewCacheKey('sha', [lut({ preset: 'high_contrast' })]));
   assert.notEqual(base, makePreviewCacheKey('sha', [lut({ intensity: 0.75 })]));
 });

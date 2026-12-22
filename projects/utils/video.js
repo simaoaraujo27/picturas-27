@@ -235,7 +235,7 @@ function validateTextOverlayParams(params) {
 }
 
 // Colour LUT parameters shared by the image tool and the video worker.
-const LUT_PRESETS = ["warm", "cool", "mono"];
+const LUT_PRESETS = ["sepia", "high_contrast", "black_white", "cinematic"];
 
 function validateLutParams(params) {
   if (!params || typeof params !== "object" || Array.isArray(params)) {
@@ -253,14 +253,18 @@ function validateLutParams(params) {
 }
 
 // Video-only composite effect applied to one inner frame effect for a time interval.
-const RANGE_INNER_TOOLS = [
-  "brightness", "contrast", "saturation", "binarization", "text_overlay", "lut",
-];
+const RANGE_INNER_TOOLS = ["brightness", "contrast", "saturation", "binarization"];
 const RANGE_FACTOR_KEYS = {
   brightness: "brightness",
   contrast: "contrastFactor",
   saturation: "saturationFactor",
 };
+const RANGE_LIMITS = {
+  free: num("VIDEO_FREE_MAX_RANGE_S", 30),
+  premium: num("VIDEO_PREMIUM_MAX_RANGE_S", 300),
+};
+const RANGE_RESOLUTION = 0.1;
+const MIN_RANGE_SECONDS = 1;
 
 function validateApplyRangeParams(params) {
   if (!params || typeof params !== "object" || Array.isArray(params)) {
@@ -287,12 +291,6 @@ function validateApplyRangeParams(params) {
         threshold < 0 || threshold > 255) {
       return "Range binarization threshold must be an integer between 0 and 255";
     }
-  } else if (tool === "text_overlay") {
-    const error = validateTextOverlayParams(toolParams);
-    if (error) return error;
-  } else if (tool === "lut") {
-    const error = validateLutParams(toolParams);
-    if (error) return error;
   }
   if (typeof start !== "number" || !Number.isFinite(start) || start < 0) {
     return "Range effect start must be a non-negative number";
@@ -300,10 +298,18 @@ function validateApplyRangeParams(params) {
   if (typeof end !== "number" || !Number.isFinite(end) || end <= start) {
     return "Range effect end must be after start";
   }
+  for (const value of [start, end]) {
+    if (Math.abs(value / RANGE_RESOLUTION - Math.round(value / RANGE_RESOLUTION)) > 1e-9) {
+      return "Range effect times must use 0.1 s resolution";
+    }
+  }
+  if (end - start < MIN_RANGE_SECONDS - 1e-9) {
+    return "Range effect interval must be at least 1 s";
+  }
   return null;
 }
 
-function validatePipelineTools(tools) {
+function validatePipelineTools(tools, userType) {
   for (const tool of tools || []) {
     if (tool && tool.procedure === "text_overlay") {
       const error = validateTextOverlayParams(tool.params);
@@ -316,6 +322,15 @@ function validatePipelineTools(tools) {
     if (tool && tool.procedure === "apply_range") {
       const error = validateApplyRangeParams(tool.params);
       if (error) return error;
+    }
+  }
+  const maxRange = RANGE_LIMITS[userType];
+  if (maxRange !== undefined) {
+    for (const tool of tools || []) {
+      if (tool && tool.procedure === "apply_range" && tool.params &&
+          tool.params.end - tool.params.start > maxRange + 1e-9) {
+        return `Range effect interval exceeds the ${maxRange} s limit for the ${userType} plan`;
+      }
     }
   }
   return validateFrameExtraction(tools);
@@ -355,4 +370,5 @@ module.exports = {
   validateApplyRangeParams,
   validatePipelineTools,
   insertPipelineTool,
+  RANGE_LIMITS,
 };
