@@ -64,18 +64,36 @@ output:
 
 ## Phase 3 integration — 2026/2027
 
-**PL3-G7** — text overlay over images and videos (UC-VID-004), adapted into the shared
-`Tools/utils/text_effect.py` renderer and `text_overlay` tool. Contributor names to be confirmed
-from the Phase 1 report.
+Credits are for the Phase 1 specifications that were adapted into the integrated features; no
+Phase 1 code was copied (the scope was rewritten as a minimal production-ready subset of each
+use case — see `report/doc-integracao.typ`).
 
-**PL1-G7 / PL3-G7** — colour LUT grading for images and videos (UC-VID-002/UC-VID-005),
-adapted into the shared `Tools/utils/lut_effect.py` renderer, bundled `.cube` presets and `lut`
-tool. Contributor names to be confirmed from the Phase 1 report.
+**PL3-G7** — text overlay over images and videos (UC-VID-004, `REQ-VID-TXT-001..012`), adapted
+into the shared `Tools/utils/text_effect.py` renderer and `text_overlay` tool. Static text only
+(SRT/VTT import, timed blocks and soft-sub were not integrated). The same group's colour grading
+specification (UC-VID-005, `REQ-VID-COL-001..010`) was adapted into the shared
+`Tools/utils/lut_effect.py` renderer, three bundled `.cube` presets (`warm`, `cool`, `mono`) and
+the `lut` tool (user `.cube` upload and GPU preview were not integrated):
 
-**PL3-G6** — applying a frame effect to a time range of a video (UC-VID-001), adapted into the
-`apply_range` composite pipeline tool, validation in `projects/utils/video.js` and
-`Tools/utils/range_effect.py`, and worker execution in `Tools/video/`. Contributor names to be
-confirmed from the Phase 1 report.
+- **pg63951** — Duarte Pinto Bravo
+- **pg63976** — Ivo Costa Sousa
+- **pg62405** — João Afonso Almeida Sousa
+- **pg64022** — Ricardo Eusebio Cerqueira
+- **pg65445** — Tiago Gonçalves Melo
+
+**PL3-G6** — applying a frame effect to a time range of a video (UC-VID-001,
+`REQ-VID-APLIC-001..013`), adapted into the `apply_range` composite pipeline tool, validation in
+`projects/utils/video.js` and `Tools/utils/range_effect.py`, and execution in `Tools/video/`. The
+inner tool list was extended from the original four to six frame effects (+ `text_overlay` and
+`lut`); the original per-plan range-duration cap and one-tool-per-request limit follow the
+PictuRAS pipeline and video limits instead. The Phase 1 report cover shows the group as PL3-G36;
+the catalogue and this credit use PL3-G6:
+
+- **PG65447** — Tomás Ramalhete
+- **PG63985** — João Tomás
+- **PG63972** — Hugo Cunha
+- **PG65422** — Lourenço Martins
+- **PG63943** — Diogo Costa
 
 ## Continuation — Group PL?-?, 2026/2027
 

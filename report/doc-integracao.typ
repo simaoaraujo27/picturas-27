@@ -25,8 +25,8 @@
     *Aluno:* Simão Araújo \
     *Número:* a confirmar \
     *Repositório oficial de partida:* `picturas-um/picturas-27`, commit `0523102` \
-    *Versão entregue:* branch `main` (`2d02964` para o código; documentação em `report/`) \
-    *Data:* 20 de dezembro de 2026
+    *Versão entregue:* branch `main` (`0986dcf` para o código e testes; documentação em `report/`) \
+    *Data:* 22 de dezembro de 2026
   ])
   #v(1.2cm)
   #block(width: 92%, inset: 12pt, fill: rgb("#f8fafc"), stroke: 0.5pt + rgb("#cbd5e1"))[
@@ -36,8 +36,10 @@
     temporal de vídeo. As três funcionalidades foram adaptadas à arquitetura atual do PictuRAS
     (orquestrador `projects`, gateway, frontend, armazenamento S3, filas RabbitMQ, um worker
     único de vídeo e um microserviço Python por ferramenta de imagem), com validação nas
-    fronteiras de confiança, testes automáticos, documentação e deploy atualizados. O relatório
-    apresenta apenas o delta face à base oficial e às especificações de origem.
+    fronteiras de confiança, testes unitários, de integração e end-to-end (Playwright),
+    documentação e deploy atualizados. O relatório apresenta apenas o delta face à base oficial
+    e às especificações de origem, identificando o que foi reutilizado, adaptado ou deixado de
+    fora dos relatórios da Fase 1.
   ]
 ]
 
@@ -51,14 +53,16 @@ extração de fotogramas e processamento em lote) e as ferramentas de imagem exi
 escolhidas e integradas três funcionalidades novas face a essa base:
 
 + *Sobrepor texto ao vídeo* — origem PL3-G7/UC-VID-004, aplicada a imagem e vídeo.
-+ *Tratamento de cor com LUTs* — origem PL1-G7/UC-VID-002 ou PL3-G7/UC-VID-005, aplicada a imagem
-  e vídeo.
++ *Tratamento de cor com LUTs* — origem PL3-G7/UC-VID-005, aplicada a imagem e vídeo.
 + *Aplicar uma ferramenta a um intervalo do vídeo* — origem PL3-G6/UC-VID-001, exclusiva de vídeo.
 
-O trabalho focou-se em integrar, e não copiar: cada funcionalidade foi reescrita/adaptada para
-respeitar o pipeline polimórfico, as regras de media, o processamento em lote, as quotas e o
-mecanismo de preview existentes. A solução foi validada com testes Python e Node, verificação
-TypeScript, build Docker e _smoke tests_ em contentores.
+O catálogo do Anexo A indicava também PL1-G7/UC-VID-002 para LUTs. O relatório dessa equipa
+especifica apenas brilho, contraste, saturação e preto e branco — funcionalidades já existentes
+na base — e não LUTs 3D; por isso a origem de LUTs é PL3-G7/UC-VID-005, que especifica
+explicitamente LUTs. As especificações de origem foram usadas para fixar requisitos e créditos;
+o código não foi copiado, foi reescrito para o pipeline e as regras de media atuais. A solução foi
+validada com testes Python e Node, verificação TypeScript, build Docker, _smoke tests_ em
+contentores e testes end-to-end.
 
 = Funcionalidades escolhidas
 
@@ -70,31 +74,36 @@ TypeScript, build Docker e _smoke tests_ em contentores.
   align: left + top,
   table.header([*Funcionalidade*], [*Origem / UC*], [*Reaproveitado, adaptado ou reescrito*], [*Estado*]),
   [Sobrepor texto ao vídeo], [PL3-G7 / `UC-VID-004`],
-  [Especificação de texto, âncoras, tamanho, cor e opacidade revista para imagem e vídeo.
-   Renderer PIL partilhado em `Tools/utils/text_effect.py` com DejaVu Sans incluído. Nova
-   ferramenta de imagem `text_overlay_tool` e fila `text_overlay_queue`; efeito de fotograma no
-   `video_tool`; validação em `projects` e no worker; toolbar/UI própria.],
+  [Âmbito reduzido ao texto estático sobre imagem e vídeo: texto, 9 âncoras, tamanho, cor e
+   opacidade. Renderer PIL partilhado em `Tools/utils/text_effect.py` com DejaVu Sans incluído.
+   Nova ferramenta de imagem `text_overlay_tool` e fila `text_overlay_queue`; efeito de fotograma
+   no `video_tool`; validação em `projects` e no worker; toolbar/UI própria. Importação SRT/VTT,
+   blocos de texto com tempo e faixa _soft-sub_ ficaram de fora (ver rastreabilidade).],
   [Integrada, testada e documentada],
-  [Tratamento de cor com LUTs], [PL1-G7 / PL3-G7 (`UC-VID-002` ou `UC-VID-005`)],
+  [Tratamento de cor com LUTs], [PL3-G7 / `UC-VID-005`],
   [Âmbito mínimo revisto: presets `.cube` incluídos no repositório e intensidade 0–1. Parser 3D
-   comum e interpolação trilinear com `PIL.ImageFilter.Color3DLUT` em `Tools/utils/lut_effect.py`; três presets
-   `warm`, `cool`, `mono`; microserviço `lut_tool` e fila `lut_queue`; efeito no worker de vídeo;
-   validação; UI e testes.],
+   comum e interpolação trilinear com `PIL.ImageFilter.Color3DLUT` em `Tools/utils/lut_effect.py`;
+   três presets `warm`, `cool`, `mono`; microserviço `lut_tool` e fila `lut_queue`; efeito no
+   worker de vídeo; validação; UI e testes. Importação de `.cube` pelo utilizador (Premium na
+   origem) ficou de fora.],
   [Integrada, testada e documentada],
   [Aplicar ferramenta a um intervalo do vídeo], [PL3-G6 / `UC-VID-001`],
   [Efeito composto `apply_range` com lista fechada de efeitos de fotograma internos
    (brilho, contraste, saturação, binarização, texto e LUT), `start`/`end` e semântica temporal
    relativa ao ponto do pipeline. Executado no worker único de vídeo; validação no orquestrador
-   e no worker; integração com trim, speed, preview e legendas; UI e testes.],
+   e no worker; integração com trim, speed, preview e legendas; UI e testes. A origem permitia
+   quatro ferramentas e limitava a duração do intervalo por perfil; o PictuRAS usa o pipeline
+   existente e os limites de duração do vídeo.],
   [Integrada, testada e documentada]
 )
 
 #text(size: 8.8pt)[
-*Nota sobre a origem.* Os relatórios e MVPs da Fase 1 não estavam disponíveis neste ambiente
-de trabalho; o âmbito mínimo foi fixado a partir do catálogo do Anexo A das diretrizes e dos
-títulos dos casos de uso. Os nomes dos autores de origem ficam assinalados em `AUTHORS.md` para
-confirmação a partir do relatório da equipa. O que foi feito é identificado como adaptação, não
-como importação literal de código da Fase 1.
+*Nota sobre a origem.* A revisão usou os relatórios da Fase 1 fornecidos (`picturas-27-fase1/`):
+PL3-G7/UC-VID-004 (texto), PL3-G7/UC-VID-005 (LUTs) e PL3-G6/UC-VID-001 (intervalo). Os nomes
+dos autores de origem estão em `AUTHORS.md`. O que foi feito é uma adaptação ao PictuRAS — os
+casos de uso, requisitos e fluxos de origem foram reduzidos ao âmbito mínimo e reescritos para o
+pipeline, as regras de media, o lote, as quotas e o preview existentes —, não uma importação
+literal de código da Fase 1.
 ]
 
 == Justificação da escolha
@@ -132,6 +141,64 @@ novos usam `UC-F3-nn` e `REQ-F3-{FUNC}-nnn`.
   Tamanhos relativos a trim/speed anteriores; o fim é validado contra a duração nesse ponto do
   pipeline. Exceções: ferramenta não permitida, parâmetros internos inválidos, `start` negativo,
   `end <= start` ou intervalo fora da duração são rejeitados sem output parcial.
+
+== Rastreabilidade face aos requisitos de origem
+
+Os requisitos dos relatórios da Fase 1 foram classificados em *reutilizado* (regra mantida),
+*adaptado* (regra revista para o âmbito mínimo e a base atual) ou *adiado* (fora do MVP).
+
+#smalltable[
+#table(
+  columns: (1.3fr, 0.7fr, 2.8fr),
+  stroke: 0.5pt + rgb("#cbd5e1"),
+  fill: (_, y) => if y == 0 { rgb("#eff6ff") } else { white },
+  inset: 4pt,
+  align: left + top,
+  table.header([*Origem (relatório Fase 1)*], [*Tratamento*], [*No PictuRAS*]),
+  [PL3-G7 \ `REQ-VID-TXT-001`], [Adaptado],
+   [Controlos de texto, posição, tamanho, cor e opacidade mantidos; a pré-visualização em tempo
+   real no reprodutor foi substituída pelo preview no servidor (primeiros 3 s) e render por
+   fotograma, igual às restantes ferramentas.],
+  [PL3-G7 \ `REQ-VID-TXT-002`], [Adiado],
+   [Importação SRT/VTT e blocos de texto temporizados não existem; a ferramenta aplica um texto
+   estático a toda a imagem/vídeo.],
+  [PL3-G7 \ `REQ-VID-TXT-003`], [Reutilizado],
+   [Texto queimado nos fotogramas (_hardcode_), incluindo em vídeo, preservando o áudio.],
+  [PL3-G7 `REQ-VID-TXT-004`..`012`], [Adiado],
+   [Faixa _soft-sub_ Premium, blocos com `t_in`/`t_out`, animações e edição de legendas
+   importadas ficaram fora do MVP.],
+  [PL3-G7 \ `REQ-VID-COL-001`], [Adaptado],
+   [Pré-visualização no cliente com GPU substituída pelo preview no servidor, igual às restantes
+   ferramentas; a chave de cache inclui preset e intensidade.],
+  [PL3-G7 \ `REQ-VID-COL-002`], [Adiado],
+   [Importação de `.cube` pelo utilizador (Premium na origem) não existe; apenas os presets
+   incluídos no repositório são oferecidos.],
+  [PL3-G7 \ `REQ-VID-COL-007`], [Adaptado],
+   [Galeria reduzida a três presets `warm`, `cool` e `mono` com intensidade 0–1 (equivalente a
+   0–100%).],
+  [PL3-G7 \ `REQ-VID-COL-008`], [Adiado],
+   [Brilho, contraste e saturação já existem como ferramentas próprias; gama ficou de fora.],
+  [PL3-G7 \ `REQ-VID-COL-009`], [Adaptado],
+   [Validação de `.cube` mantida e alargada a qualquer grelha 3D 2–65 (inclui 17³/33³/65³), gama
+   0–1, UTF-8 e limite de 2 MiB.],
+  [PL3-G7 \ `REQ-VID-COL-010`], [Reutilizado],
+   [O filtro é aplicado a todos os fotogramas do vídeo.],
+  [PL3-G6 \ `REQ-VID-APLIC-001..004`], [Adaptado],
+   [Lista de ferramentas internas alargada de quatro (brilho, contraste, saturação binarização)
+   para seis, acrescentando `text_overlay` e `lut`; o pipeline ordenado do PictuRAS permite várias
+   ferramentas no mesmo projeto em vez de uma por pedido.],
+  [PL3-G6 \ `REQ-VID-APLIC-005..007`], [Adaptado],
+   [`start`/`end` são obrigatórios, finitos e satisfazem `0 <= start < end`, validados contra a
+   duração no ponto do pipeline; não se impõe resolução de 0,1 s, duração mínima de 1 s nem
+   preenchimento automático do vídeo integral.],
+  [PL3-G6 \ `REQ-VID-APLIC-008`], [Adiado],
+   [Não há teto próprio de duração do intervalo por perfil; o limite efetivo é a duração do
+   vídeo (`VIDEO_FREE_*`/`VIDEO_PREMIUM_*`).],
+  [PL3-G6 \ `REQ-VID-APLIC-009..013`], [Reutilizado],
+   [Regras existentes de perfis, autoria e quota aplicam-se sem alterações: anónimos não
+   processam vídeo e cada efeito por vídeo conta uma operação.]
+)
+]
 
 == Requisitos funcionais e não funcionais
 
@@ -360,18 +427,21 @@ extensões naturais futuras.
 - *Tarefas apoiadas:* criação das skills; scaffold e implementação dos renderers partilhados,
   microserviços, filas, validações, integração no worker/orquestrador/frontend; escrita e
   correção de testes; rebuild/smoke tests Docker; documentação e preparação do relatório.
-- *Validação feita:* execução das suites no host (123 testes Python, 23 Node), `tsc --noEmit`,
-  build dos contentores `video_tool`, `projects` e `frontend`, `docker compose restart nginx`,
-  HTTP 200 em `https://localhost:8080/` e smoke tests de processamento/validação em contentores.
-  O agente também verificou `git diff --check`, sintaxe e preservação de CRLF.
-- *Evidência:* commits `2be5f84`, `aa0d2a2`, `1a1594f`, `06e0a8b`, `6dd0555`, `2d02964`; skills
-  e instruções no repositório; testes automáticos e `report/ai-usage.md`.
+- *Validação feita:* execução das suites no host (123 testes Python, 23 Node, 12 end-to-end
+  Playwright), `tsc --noEmit`, build dos contentores `video_tool`, `projects` e `frontend`,
+  `docker compose restart nginx`, HTTP 200 em `https://localhost:8080/` e smoke tests de
+  processamento/validação em contentores. O agente também verificou `git diff --check`, sintaxe
+  e preservação de CRLF.
+- *Evidência:* commits `2be5f84`, `aa0d2a2`, `1a1594f`, `06e0a8b`, `6dd0555`, `2d02964`,
+  `f522e72` e `0986dcf`; skills e instruções no repositório; testes automáticos e
+  `report/ai-usage.md`.
 - *Análise crítica:* o agente foi útil na velocidade e na consistência de scaffolding/testes, mas
   gerou inicialmente asserções de teste demasiado agressivas para o vídeo sintético (`testsrc`
   saturava com brilho 2.0), detetadas e corrigidas após execução; a interação com legendas
-  obrigou a um ajuste específico no estágio de preview. Como os relatórios/MVP da Fase 1 não
-  estavam disponíveis, o âmbito de origem foi inferido do catálogo, o que está documentado como
-  limitação. A responsabilidade final pelo código, decisões e texto é do aluno.
+  obrigou a um ajuste específico no estágio de preview. A revisão com os relatórios da Fase 1 foi
+  feita depois da implementação e corrigiu a origem de LUTs (PL3-G7/UC-VID-005, não PL1-G7) e o
+  âmbito real dos três casos de uso, documentado na rastreabilidade acima. A responsabilidade
+  final pelo código, decisões e texto é do aluno.
 
 = Testes e rastreabilidade
 
@@ -385,6 +455,9 @@ extensões naturais futuras.
 - *Frontend:* verificação estática com `tsc --noEmit` dentro da imagem `picturas-frontend:latest`.
 - *Contentores:* build/arranque Docker Compose, logs de arranque e smoke tests de imports,
   validação no `projects` e `process_video` com `apply_range`.
+- *End-to-end (Playwright):* `e2e/tests` contra a stack viva em `https://localhost:8080` com
+  `ffmpeg`/`ffprobe` no host; cobre UI, preview, processamento real, validação e UX da toolbar
+  para as três funcionalidades.
 
 #smalltable[
 #table(
@@ -396,6 +469,7 @@ extensões naturais futuras.
   table.header([*Suite / verificação*], [*Ficheiro*], [*Resultado*], [*Notas*]),
   [Testes Python do worker], [`Tools/video/tests`], [*123 passed*], [1 warning de deprecação do Pillow em teste existente],
   [Testes Node do orquestrador], [`projects/tests`], [*23 pass*], [Inclui 15 testes novos das 3 funcionalidades],
+  [End-to-end Playwright], [`e2e/tests`], [*12 passed*], [Stack viva; texto, LUT, intervalo e UX],
   [TypeScript], [`frontend/`], [*0 erros*], [`tsc --noEmit` na imagem Docker],
   [Build/deploy], [`docker-compose.yaml`], [*OK*], [`video_tool`, `projects`, `frontend`; nginx; HTTP 200],
   [Smoke contentor], [`video_tool` / `projects`], [*OK*], [`apply_range`: duração 3.0 s, 30 frames; validação devolve `null`]
@@ -406,7 +480,8 @@ Novos testes: `test_text_overlay.py` (16), `test_lut.py` (16), `test_apply_range
 caso paramétrico adicional em `test_subtitles.py` (preview com intervalo após legendas);
 `text-overlay.test.js` (5), `lut.test.js` (5) e `apply-range.test.js` (5). Os restantes testes
 da base (processamento de vídeo, trim/speed, legendas, extração, batch) continuam a passar,
-constituindo regressão.
+constituindo regressão. Os 12 testes Playwright em `e2e/tests/` cobrem `text-overlay.spec.ts`
+(4), `lut.spec.ts` (3), `apply-range.spec.ts` (4) e `ux.spec.ts` (1, toolbar, tooltips e grid).
 
 == Matriz de rastreabilidade
 
@@ -456,34 +531,38 @@ constituindo regressão.
 
 == Limitações e defeitos conhecidos
 
-- Relatórios/MVP da Fase 1 indisponíveis no ambiente; créditos nominais e pormenores de origem
-  a confirmar. O âmbito implementado corresponde ao mínimo descrito no catálogo das diretrizes.
+- Âmbito reduzido face aos relatórios da Fase 1, por opção de MVP _básico mas bem feito_:
+  importação SRT/VTT, blocos de texto temporizados, faixa _soft-sub_ Premium, pré-visualização
+  em tempo real no reprodutor, importação de `.cube` pelo utilizador, aceleração GPU e o teto de
+  duração de intervalo por perfil ficaram de fora (detalhe na rastreabilidade). Créditos em
+  `AUTHORS.md`.
 - `apply_range` é project-wide: num projeto com vídeos de durações diferentes, um intervalo
   válido para um vídeo mais longo pode falhar no vídeo mais curto (por validação explícita na
   duração desse vídeo), em vez de ser truncado ou ignorado.
 - O preview só mostra os primeiros 3 s; um intervalo posterior não é visível no preview. Isto é
   coerente com o preview existente e está documentado em `README.md`.
 - Limitações herdadas: segredos/certificados no repositório, TLS interno sem validação,
-  `video_tool` sem réplicas, respostas de erro de ferramentas de imagem com troca de IDs e
-  ausência de upload de LUTs personalizadas. Não há defeitos conhecidos nos testes automáticos
-  das novas funcionalidades.
+  `video_tool` sem réplicas e respostas de erro de ferramentas de imagem com troca de IDs. Não
+  há defeitos conhecidos nos testes automáticos das novas funcionalidades.
 
 = Conclusão
 
 Foram integradas três funcionalidades distintas e novas face à base oficial: `text_overlay`,
 `lut` e `apply_range`, com suporte coerente em imagem/vídeo (quando aplicável), pipeline, lote,
-quotas, preview/cache, frontend, validação em duas fronteiras, testes e documentação. A
+quotas, preview/cache, frontend, validação em duas fronteiras, testes e documentação. O âmbito
+foi confrontado com os relatórios da Fase 1, que confirmaram as origens (PL3-G7/UC-VID-004,
+PL3-G7/UC-VID-005 e PL3-G6/UC-VID-001), os autores e o que foi adaptado ou adiado. A
 arquitetura existente foi preservada e estendida (novos microserviços apenas onde o padrão de
 imagem o exigia; vídeo continua num worker único com uma passagem de decode/encode). A
 rastreabilidade requisito → componente → teste → resultado está registada neste relatório e a
 utilização de IA está documentada e criticamente analisada.
 
 Ficaram de fora, conscientemente, funcionalidades mais arriscadas (ML/anonimização,
-concatenação/transições, compressão) e melhorias de produção herdadas (segredos externos, TLS
-interno válido, réplicas do worker, upload de LUTs). As principais lições foram a importância
-de definir a semântica temporal no ponto exato do pipeline, de validar cedo no orquestrador sem
-dispensar a validação no worker e de testar combinações reais (trim/speed/legendas/preview) em
-vez de apenas o caso típico.
+concatenação/transições, compressão), extensões da origem adiadas (legendas temporizadas,
+upload de LUTs, GPU) e melhorias de produção herdadas (segredos externos, TLS interno válido,
+réplicas do worker). As principais lições foram a importância de definir a semântica temporal
+no ponto exato do pipeline, de validar cedo no orquestrador sem dispensar a validação no worker
+e de testar combinações reais (trim/speed/legendas/preview) em vez de apenas o caso típico.
 
 #heading(numbering: none)[Anexos — execução e testes]
 
@@ -525,6 +604,15 @@ node --test tests
 ```bash
 docker run --rm -v "$PWD/frontend:/usr/src/app" -v /usr/src/app/node_modules \
   -w /usr/src/app picturas-frontend:latest ./node_modules/.bin/tsc --noEmit
+```
+
+*Testes end-to-end Playwright (host com `ffmpeg`/`ffprobe` e stack viva):*
+
+```bash
+cd e2e
+npm install
+npx playwright install chromium
+npm test
 ```
 
 *Notas de operação:* para substituir um checkout antigo com volumes incompatíveis, executar

@@ -69,6 +69,8 @@ responsável por todo o código, decisões e texto entregues.
 - `Tools/video/.venv/bin/python -m pytest -q Tools/video/tests`:
   **123 passed** (1 warning de deprecação do Pillow em teste existente).
 - `cd projects && node --test tests`: **23 pass**.
+- `cd e2e && npm test` (Playwright, stack viva, `ffmpeg`/`ffprobe` no host):
+  **12 passed** (`text-overlay`, `lut`, `apply-range` e `ux`).
 - `tsc --noEmit` no frontend: sem erros.
 - `docker compose up -d --build video_tool projects frontend` e
   `docker compose restart nginx`: imagens e arranque OK; `https://localhost:8080/`
@@ -104,10 +106,12 @@ responsável por todo o código, decisões e texto entregues.
 - A validação de `apply_range` em preview com legendas exigiu ajustar o estágio
   de preview para tratar `apply_range` como ferramenta temporal; foi adicionado
   um teste de regressão específico.
-- Os relatórios/MVPs da Fase 1 não estavam disponíveis no ambiente de trabalho;
-  o âmbito foi definido a partir do catálogo do Anexo A das diretrizes e dos
-  nomes dos casos de uso. A confirmação de pormenores/autores da Fase 1 e a
-  validação final do aluno continuam necessárias antes da entrega.
+- A revisão com os relatórios da Fase 1 fornecidos (`picturas-27-fase1/`)
+  confirmou as origens e os autores, corrigiu a origem de LUTs para
+  PL3-G7/UC-VID-005 (PL1-G7/UC-VID-002 cobre apenas filtros básicos já na base)
+  e permitiu classificar os requisitos de origem em reutilizados, adaptados e
+  adiados (`report/doc-integracao.typ`). O âmbito continua a ser um subconjunto
+  mínimo dos casos de uso de origem, não uma importação do MVP da Fase 1.
 - Limitações herdadas da base não foram alteradas para não sair do âmbito:
   segredos/certificados internos comprometidos, TLS interno sem validação,
   `video_tool` sem réplicas e respostas de erro das ferramentas de imagem com

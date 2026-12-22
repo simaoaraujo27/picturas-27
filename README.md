@@ -480,7 +480,8 @@ and video in the project and each effect on a video counts as one operation.
 - Invalid presets or intensities are rejected by `projects` before saving/previewing/processing
   and by both workers; preview cache keys include the preset and intensity.
 
-Adapted from the Phase 1 submission for UC-VID-002/UC-VID-005 (see [AUTHORS.md](AUTHORS.md)).
+Adapted from the Phase 1 submission of group **PL3-G7** (UC-VID-005, see [AUTHORS.md](AUTHORS.md)).
+Custom `.cube` uploads and GPU preview from that specification are not part of this MVP.
 
 ---
 
@@ -757,6 +758,13 @@ output:
 - **PG64042** — Vicente Alexandre Fernandes da Silva
 - **PG64044** — Vítor Hugo Inácio Mina
 - **PG65418** — João Pedro Belece Bernardo
+
+### Phase 3 integration — Groups PL3-G7 and PL3-G6, 2026/2027
+
+Text overlay (UC-VID-004) and colour LUTs (UC-VID-005) were adapted from **PL3-G7**'s Phase 1
+specification; applying a frame effect to a video time range (UC-VID-001) was adapted from
+**PL3-G6**'s. Only a minimal subset of each use case was integrated; the full contributor names
+and the adapted/deferred scope are in [AUTHORS.md](AUTHORS.md).
 
 ---
 
