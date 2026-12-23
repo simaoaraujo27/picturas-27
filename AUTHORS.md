@@ -101,6 +101,6 @@ the group as PL3-G36; the catalogue and this credit use PL3-G6:
 
 That is you. Add your names here as you start working on the project:
 
-- **PG?????** — _name_
+- **pg64029** — Simão Araújo
 
 _Note: minor improvements and adjustments have also been introduced by the course lecturers._

@@ -23,10 +23,10 @@
   #v(1.8cm)
   #block(width: 88%, align(left)[
     *Aluno:* Simão Araújo \
-    *Número:* a confirmar \
+    *Número:* pg64029 \
     *Repositório oficial de partida:* `picturas-um/picturas-27`, commit `0523102` \
-    *Versão entregue:* branch `main` (`0986dcf` para o código e testes; documentação em `report/`) \
-    *Data:* 22 de dezembro de 2026
+    *Versão entregue:* branch `main` (`cd57c8b` para o código e testes; documentação em `report/`) \
+    *Data:* 23 de dezembro de 2026
   ])
   #v(1.2cm)
   #block(width: 92%, inset: 12pt, fill: rgb("#f8fafc"), stroke: 0.5pt + rgb("#cbd5e1"))[
@@ -455,7 +455,7 @@ extensões naturais futuras.
   de processamento/validação em contentores. O agente também verificou `git diff --check`, sintaxe
   e preservação de CRLF.
 - *Evidência:* commits `2be5f84`, `aa0d2a2`, `1a1594f`, `06e0a8b`, `6dd0555`, `2d02964`,
-  `f522e72` e `0986dcf`; skills e instruções no repositório; testes automáticos e
+  `f522e72`, `0986dcf` e `cd57c8b`; skills e instruções no repositório; testes automáticos e
   `report/ai-usage.md`.
 - *Análise crítica:* o agente foi útil na velocidade e na consistência de scaffolding/testes, mas
   gerou inicialmente asserções de teste demasiado agressivas para o vídeo sintético (`testsrc`
